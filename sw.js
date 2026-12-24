@@ -8,4 +8,4 @@ self.addEventListener('activate',e=>e.waitUntil((async()=>{const k=(await caches
  // pages from before AvyDar cannot reload themselves
  if(k.some(n=>n.startsWith('jones-pass-')))for(const w of await self.clients.matchAll({type:'window'}))w.navigate(w.url).catch(()=>{})})()));
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin)return;
- e.respondWith(caches.open(V).then(async c=>(await c.match(e.request,{ignoreSearch:true}))||(e.request.mode==='navigate'&&await c.match('./'))||fetch(e.request)))});
+ e.respondWith(caches.open(V).then(async c=>(await c.match(e.request,{ignoreSearch:true}))||fetch(e.request).catch(async x=>{if(e.request.mode==='navigate')return c.match('./');throw x})))});
