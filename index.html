@@ -55,7 +55,7 @@ details p{margin:4px 0 8px;max-width:75ch}
 #alist{list-style:none;margin:6px 0 0;padding:0}#alist li{display:flex;gap:6px;align-items:center;padding:5px 0;border-top:1px solid var(--line)}#alist span{flex:1;overflow-wrap:anywhere}
 #pick{position:relative;overflow:hidden;background:#dfe7ec;touch-action:none;cursor:grab}
 #pick img{position:absolute;left:0;top:0;width:256px;height:256px;max-width:none;user-select:none;-webkit-user-drag:none;pointer-events:none}
-#frame{position:absolute;left:50%;top:50%;border:3px solid #c92a1e;box-shadow:0 0 0 2px #fff,0 0 0 200vmax #14273a55;transform:translate(-50%,-50%);pointer-events:none;min-width:8px;min-height:8px}
+#frame{position:absolute;left:50%;top:50%;border:3px solid #c92a1e;box-shadow:0 0 0 2px #fff,0 0 0 200vmax #14273a33;transform:translate(-50%,-50%);pointer-events:none;min-width:8px;min-height:8px}
 #zoom{position:absolute;right:10px;top:10px;display:grid;gap:6px}#zoom button{width:44px;font-size:22px;padding:0}
 #attr{position:absolute;right:0;bottom:0;background:#ffffffd9;font-size:13px;padding:1px 6px}
 #abot{padding:10px 16px 12px;display:grid;gap:8px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#abot p{grid-column:1/-1;margin:0;font-size:15px}
@@ -332,7 +332,7 @@ async function loadMeta(){try{metas=await dbDo('meta','readonly',s=>s.getAll())}
 function useArea(a){AREA=a;X0=a.X0;Y0=a.Y0;LON0=a.LON0;ROAD=null;ROADS=a.roads;TRAILS=a.trails;PLACES=a.places;Z=new Float32Array(W*H);SL=new Float32Array(W*H);AS=new Float32Array(W*H);ST=new Uint8Array(W*H);RU=new Uint8Array(W*H);
  for(let i=0;i<W*H;i++){Z[i]=a.z[i]/10;ST[i]=a.m[i]&1;RU[i]=a.m[i]>>1&1}slopes();
  $('aname').textContent=a.name;V.pass=[cx,cz,2600,2600,4200];document.querySelector('[data-v=pass]').textContent='Center';document.querySelector('[data-v=th]').remove();document.querySelector('[data-v=butler]').remove();
- $('src').textContent=(a.osm?'Roads, trails and names are from OpenStreetMap contributors, simplified, and follow summer alignments. Winter tracks differ.':'Roads, trails and names could not be downloaded for this area.')+` Saved ${new Date(a.t).toLocaleDateString()}.`}
+ $('src').textContent=(a.roads.length+a.trails.length?'Roads, trails and names are from the USGS National Map, simplified, and follow summer alignments. Winter tracks differ, and some lines may be missing or out of date.':'This area has no road or trail lines.')+` Saved ${new Date(a.t).toLocaleDateString()}.`}
 // Transverse Mercator, the same formulas as toXY, returning easting and northing
 function proj(la,lo,l0){const o=[X0,Y0,LON0];X0=0;Y0=0;LON0=l0;const [x,y]=toXY(la,lo);[X0,Y0,LON0]=o;return [x,-y]}
 function inside(la,lo){const m=metas.find(a=>{const [e,n]=proj(la,lo,a.LON0);return inB(e-a.X0,a.Y0-n)});return m?`You are inside your saved area "${m.name}". Open Areas to switch.`:'Open Areas to switch maps or save one for this place.'}
@@ -345,13 +345,13 @@ function tiff(buf){const v=new DataView(buf),le=v.getUint16(0)===0x4949;if(!le||
  return {w,h,a,px:t[33550],tie:t[33922]}}
 function thin(p,tol){if(p.length<3)return p;const [a,b]=[p[0],p[p.length-1]],L=Math.hypot(b[0]-a[0],b[1]-a[1]);let m=0,k=0;for(let i=1;i<p.length-1;i++){const d=L?Math.abs((b[0]-a[0])*(a[1]-p[i][1])-(a[0]-p[i][0])*(b[1]-a[1]))/L:Math.hypot(p[i][0]-a[0],p[i][1]-a[1]);if(d>m){m=d;k=i}}return m>tol?thin(p.slice(0,k+1),tol).slice(0,-1).concat(thin(p.slice(k),tol)):[a,b]}
 const wait=(url,o,ms)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);return fetch(url,{...o,signal:c.signal}).then(async r=>{if(!r.ok)throw Error('Server answered '+r.status);return r}).finally(()=>clearTimeout(t))};
-async function lines(a){const xy=(la,lo)=>{const [e,n]=proj(la,lo,a.LON0);return [e-a.X0,a.Y0-n]},b=a.box;
- const q=`[out:json][timeout:40];(way[highway~"^(motorway|trunk|primary|secondary|tertiary|unclassified|track|path|footway|bridleway|cycleway)$"](${b});node[natural~"^(peak|saddle)$"][name](${b});node[mountain_pass=yes][name](${b}););out tags geom qt;`;
- let j=null;for(const h of['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter']){try{j=await(await wait(h,{method:'POST',body:new URLSearchParams({data:q})},50000)).json();if(j.remark)j=null;if(j)break}catch(e){}}
- if(!j)return false;const pl=[];
- for(const e of j.elements){if(e.type==='node'){const p=xy(e.lat,e.lon);if(inB(...p))pl.push([String(e.tags.name).slice(0,40),Math.round(p[0]),Math.round(p[1]),e.tags.natural==='peak'?0:1,parseFloat(e.tags.ele)||0]);continue}
-  if(!e.geometry)continue;const to=/path|footway|bridleway|cycleway/.test(e.tags.highway)?a.trails:a.roads;let run=[];const end=()=>{if(run.length>1)to.push(thin(run,8).map(p=>p.map(Math.round)));run=[]};for(const g of e.geometry){const p=g&&xy(g.lat,g.lon);p&&inB(...p)?run.push(p):end()}end()}
- pl.sort((p,q)=>q[3]-p[3]||q[4]-p[4]);a.places=pl.filter((p,i)=>pl.findIndex(q=>q[0]===p[0])===i).slice(0,24).map(p=>p.slice(0,4));return true}
+async function lines(a){const w=a.LON0===-111?26912:26913,root='https://carto.nationalmap.gov/arcgis/rest/services/',box=[a.X0,a.Y0-H*C,a.X0+W*C,a.Y0].join();let bad=0;
+ const ask=async(layer,f)=>{for(let k=0;k<2;k++)try{const j=await(await wait(root+layer+'/query?'+new URLSearchParams({where:'1=1',geometry:box,geometryType:'esriGeometryEnvelope',inSR:w,outSR:w,outFields:f,returnGeometry:true,geometryPrecision:0,maxAllowableOffset:8,f:'json'}),{},40000)).json();if(!j.features)throw 0;return j.features}catch(e){}bad++;return []};
+ // USGS National Map: 29 to 32 highways to local roads, 35 four-wheel-drive roads, 37 trails, geonames 5 landforms
+ const [names,...sets]=await Promise.all([ask('geonames/MapServer/5','*'),...[29,30,31,32,35,37].map(n=>ask('transportation/MapServer/'+n,'OBJECTID'))]);
+ sets.forEach((fs,i)=>{const to=i===5?a.trails:a.roads;for(const f of fs)for(const p of(f.geometry&&f.geometry.paths)||[]){let run=[];const end=()=>{if(run.length>1)to.push(thin(run,8).map(q=>q.map(Math.round)));run=[]};for(const g of p){const q=[g[0]-a.X0,a.Y0-g[1]];inB(...q)?run.push(q):end()}end()}});
+ const pl=[];for(const f of names){const n=f.attributes.gaz_name||f.attributes.GAZ_NAME;if(!n||/continental divide/i.test(n)||pl.some(p=>p[0]===n))continue;const g=f.geometry||{},q=(g.points||[[g.x,g.y]]).map(p=>[p[0]-a.X0,a.Y0-p[1]]).find(p=>inB(...p));if(q)pl.push([String(n).slice(0,40),Math.round(q[0]),Math.round(q[1]),/ (pass|saddle|gap)$/i.test(n)?1:0,a.z[(q[1]/C|0)*W+(q[0]/C|0)]])}
+ pl.sort((p,q)=>q[3]-p[3]||q[4]-p[4]);a.places=pl.slice(0,24).map(p=>p.slice(0,4));return !bad}
 const say2=(t,bad)=>{$('amsg').textContent=t;$('amsg').style.color=bad?'#a81d13':''};let busy=false;
 async function saveArea(){if(busy)return;const [la,lo]=ctr;if(la<37||la>41||lo<-109.05||lo>-102.05)return say2('Move the red box inside Colorado first.',1);
  busy=true;$('asave').disabled=true;const l0=lo<-108?-111:-105,z=l0===-111?26912:26913,[e,n]=proj(la,lo,l0),x0=Math.round(e-W*C/2),y0=Math.round(n+H*C/2);
@@ -366,7 +366,7 @@ async function saveArea(){if(busy)return;const [la,lo]=ctr;if(la<37||la>41||lo<-
   say2('Adding roads, trails and names.');a.osm=await lines(a);
   await dbDo('data','readwrite',s=>s.put(a));const back=await dbDo('data','readonly',s=>s.get(a.id));if(!back||back.z.length!==W*H||back.m.length!==W*H)throw Error('The phone did not keep the data');
   const {id,name,LON0:q0,X0:qx,Y0:qy,la:qa,lo:qo,t:qt}=a;await dbDo('meta','readwrite',s=>s.put({id,name,LON0:q0,X0:qx,Y0:qy,la:qa,lo:qo,t:qt}));
-  try{navigator.storage.persist()}catch(e){}await loadMeta();listAreas();$('anew').value='';say2(`Saved "${a.name}" for offline.${a.osm?'':' Roads, trails and names did not download.'} Tap Open to view it.`)}
+  try{navigator.storage.persist()}catch(e){}await loadMeta();listAreas();$('anew').value='';say2(`Saved "${a.name}" for offline. Includes ${a.roads.length} road lines, ${a.trails.length} trail lines and ${a.places.length} names.${a.osm?'':' Some of these did not download. To retry, delete it and save again.'}`)}
  catch(e){say2('Not saved. '+(e.name==='AbortError'?'The download took too long.':e.name==='TypeError'?'Could not reach the data server. Check your signal.':e.name==='QuotaExceededError'?'This phone is out of space for the app.':e.message+'.'),1)}
  busy=false;$('asave').disabled=false}
 const go=id=>{try{localStorage.setItem('area',id)}catch(e){return say2('This browser is blocking storage, so areas cannot be opened.',1)}location.reload()};
