@@ -28,6 +28,9 @@ header{padding:8px 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;o
 h1{overflow-wrap:anywhere;font-size:24px;line-height:1.05;margin:0;font-weight:700}
 .tabs{display:flex;gap:6px;overflow-x:auto;max-width:100%}.tabs button{flex:none}
 .warn{background:#7d1610d9;color:#fff;padding:5px 14px 6px;font-size:14px;line-height:1.3;flex:0 0 calc(100% + 24px);margin:0 -12px -8px}
+#app>header #caic{flex:1 0 100%;display:flex;gap:12px;align-items:center;text-align:left;min-height:40px;padding:4px 10px;background:#ffffffc9}#ctxt{flex:1;line-height:1.2}
+#clev{flex:none;width:24px;height:24px;margin-left:3px;display:grid;place-items:center;transform:rotate(45deg);border:1.5px solid #14273a;border-radius:3px;background:#dfe5ea;font-weight:700}#clev b{transform:rotate(-45deg)}
+#cinfo{flex:1 0 100%;font-size:14px;line-height:1.35}#cinfo[hidden]{display:none}#cinfo p{margin:0 2px 5px}
 .warn a{color:#fff;font-weight:700}
 #stage{position:absolute;inset:0;overflow:hidden;touch-action:none}
 #gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
@@ -94,6 +97,7 @@ footer{grid-template-columns:minmax(0,1fr);padding:8px 12px;max-height:44vh}#leg
 <header><h1 id="aname">Jones Pass</h1><button id="aopen">Areas</button><button id="off" disabled>Saving for offline</button>
 <div class="tabs" id="modes" role="group" aria-label="Shading">
 <button data-m="ava" aria-pressed="true">Avalanche</button><button data-m="slope" aria-pressed="false">Slope angle</button><button data-m="aspect" aria-pressed="false">Aspect</button><button data-m="plain" aria-pressed="false">Plain</button></div>
+<button id="caic" aria-expanded="false" aria-controls="cinfo"><span id="clev" aria-hidden="true">?</span><span id="ctxt">Checking the CAIC danger rating</span></button><div id="cinfo" hidden></div>
 <div class="warn">No color does not mean safe. <a href="https://avalanche.state.co.us" target="_blank" rel="noopener">Check the CAIC forecast</a></div>
 </header>
 <div id="stage"><canvas id="gl" aria-label="3D terrain. Drag to rotate, pinch or scroll to zoom, two fingers or right drag to move, tap to read a point."></canvas><div id="labels"></div>
@@ -118,9 +122,10 @@ footer{grid-template-columns:minmax(0,1fr);padding:8px 12px;max-height:44vh}#leg
 <p><b>Not included.</b> Snowpack, wind loading, cornices, forest cover, slides climbing the opposite side of a valley, small gullies, cliffs under 10 m, and slopes beyond the edge of the map. Near the map edges, amber areas may be missing.</p>
 <p><b>GPS.</b> Your dot comes from the phone and can be tens of metres off, more under trees or cliffs. The blue ring is the phone's own error estimate. The reading reports the most serious shading anywhere inside that ring. The app does not track you when the screen is off, and has no compass.</p>
 <p><b>Satellite photo.</b> USGS and USDA aerial photos, usually taken in summer and sometimes years old. Use them to see where forest, gaps and open slopes are. Small areas are sharper than large ones. Trees do not make a slope safe: avalanches run through open forest, and scattered trees or gaps can be a sign of past slides.</p>
+<p><b>CAIC rating.</b> The danger rating comes from the Colorado Avalanche Information Center through avalanche.org. It is the highest rating for the zone over the forecast period, and it does not change the map colors. AvyDar removes it when it expires. It does not cover which slope directions or elevations are worst: read the full forecast for that.</p>
 <p><b>Slope meter.</b> Uses the phone's tilt sensor, not the map, and works offline. Expect an error of a couple of degrees, more if you are not looking straight across the slope. From directly above or below you only get a rough average, which can hide steeper sections. Take readings from a spot that is not on or below the slope. The camera picture is not recorded or sent anywhere.</p>
 <p><b>In the field.</b> Treat this as a backup to a dedicated navigation app and a paper map. It does not know today's danger. Carry a beacon, shovel and probe with partners who know how to use them.</p>
-<p>Version <span id="ver">902639f449</span></p></details>
+<p>Version <span id="ver">0ace46b2d8</span></p></details>
 </footer></div>
 <div id="areas" role="dialog" aria-modal="true" aria-label="Areas" hidden>
 <div id="atop"><header><h2>Saved areas</h2><button id="aclose">Close</button></header><ul id="alist"></ul></div>
@@ -413,6 +418,33 @@ async function setBase(b){if(getting||(b==='sat')===sat)return;
   if(!photo){if(!navigator.onLine)return layerUi('No photo saved for this area. Connect to the internet to download it.',1);getting=true;try{layerUi('Downloading the photo, 0%. Keep the app open.');await makePhoto(here(),p=>layerUi(`Downloading the photo, ${p}%. Keep the app open.`));photo=await loadPhoto();if(!photo)throw Error('The phone did not keep the photo')}
    catch(e){getting=false;return layerUi('Photo not saved. '+(e.name==='AbortError'||e.name==='TypeError'?'Check your signal and try again.':e.message+'.'),1)}getting=false}}
  sat=b==='sat';try{localStorage.setItem('base',b)}catch(e){}sizeTex();paint();layerUi()}
+// ---- CAIC danger rating, from avalanche.org's public map layer. Shown on its own, never mixed with the terrain colors, and never after it expires
+const LV=['','Low','Moderate','Considerable','High','Extreme'],CAIC='https://avalanche.state.co.us/';let feed=null,feedErr=false,asking=false;
+const utc=t=>typeof t==='string'?Date.parse(/Z|[+-]\d\d:?\d\d$/.test(t)?t:t+'Z'):NaN,when=t=>new Date(t).toLocaleString('en-US',{timeZone:'America/Denver',weekday:'short',hour:'numeric',minute:'2-digit'})+' MT';
+function inPoly(g,lo,la){const ps=g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:[];return ps.some(p=>{let c=false;for(const q of p)for(let i=0,j=q.length-1;i<q.length;j=i++)if((q[i][1]>la)!==(q[j][1]>la)&&lo<(q[j][0]-q[i][0])*(la-q[i][1])/(q[j][1]-q[i][1])+q[i][0])c=!c;return c})}
+// every forecast zone that touches the open area
+function zones(){const hit=new Set();for(let j=0;j<=8;j++)for(let i=0;i<=8;i++){const [la,lo]=latlon(W*C*i/8,H*C*j/8);feed.features.forEach((f,k)=>{if(!hit.has(k)&&inPoly(f.geometry,lo,la))hit.add(k)})}return [...hit].map(k=>feed.features[k].properties)}
+function rating(){const now=Date.now(),b=$('clev'),info=$('cinfo');let lev='?',bg='#dfe5ea',fg='#14273a',txt,rows=[],link=CAIC;
+ if(!feed)txt=feedErr?'No CAIC rating loaded. Check CAIC before you go':'Checking the CAIC danger rating';
+ else{const z=zones(),ok=z.filter(p=>utc(p.start_date)<=now&&utc(p.end_date)>now),rated=ok.filter(p=>p.danger_level>=1&&p.danger_level<=5).sort((p,q)=>q.danger_level-p.danger_level),top=rated[0];
+  const gone=z.some(p=>utc(p.end_date)<=now);
+  if(gone||(z.length&&!ok.length&&z.some(p=>p.end_date))){txt='CAIC rating expired. Check the current forecast';rows.push('The last rating saved on this phone is out of date, so it is not shown.')}
+  else if(!top)txt=z.length?'No CAIC rating for this area right now':'This area is outside the CAIC forecast zones';
+  else{lev=String(top.danger_level);if(/^#[0-9a-f]{6}$/i.test(top.color))bg=top.color;if(/^#[0-9a-f]{6}$/i.test(top.font_color))fg=top.font_color;const end=Math.min(...rated.map(p=>utc(p.end_date))),warn=ok.some(p=>p.warning&&p.warning.product&&!(utc(p.warning.end_date)<=now));
+   txt=`${warn?'AVALANCHE WARNING. ':''}CAIC danger: ${LV[top.danger_level]} (${lev} of 5), until ${when(end)}`;
+   if(top.travel_advice)rows.push('CAIC travel advice: '+top.travel_advice);
+   const low=rated[rated.length-1].danger_level,un=ok.length-rated.length;if(low!==top.danger_level||un)rows.push(`This map crosses zones with different ratings (${LV[low]} to ${LV[top.danger_level]}${un?', and one with no rating':''}). The highest is shown.`);
+   rows.push(`${top.name||'CAIC zone'}, ${top.center||'Colorado Avalanche Information Center'}. Issued ${when(utc(top.start_date))}, expires ${when(end)}.`,'This is the highest rating in the zone. The full forecast shows which slope directions and elevations are worst. Even low danger does not mean safe.')}
+  if(!top||lev==='?')rows.push('A missing rating does not mean low danger.');
+  if(top&&/^https:\/\/avalanche\.state\.co\.us\//.test(top.link))link=top.link;rows.push(`Last checked ${when(feed.t)}.${feedErr?' Could not reach the server since then, so CAIC may have changed it.':''}`)}
+ const n=document.createElement('b');n.textContent=lev;b.replaceChildren(n);b.style.background=bg;b.style.color=fg;$('ctxt').textContent=txt;info.replaceChildren(...rows.map(t=>{const p=document.createElement('p');p.textContent=t;return p}));
+ if(!feed)info.append('A missing rating does not mean low danger.');const p=document.createElement('p'),a=document.createElement('a');a.href=link;a.target='_blank';a.rel='noopener';a.textContent='Open the full CAIC forecast';p.append(a);info.append(p)}
+async function askCaic(){if(asking||document.hidden||(feed&&!feedErr&&Date.now()-feed.t<9e5))return;asking=true;
+ try{const j=await(await wait('https://api.avalanche.org/v2/public/products/map-layer/CAIC',{cache:'no-store'},20000)).json();if(!Array.isArray(j.features)||!j.features.length||!j.features.every(f=>f.geometry&&f.properties))throw 0;
+  feed={id:'caic-feed',t:Date.now(),features:j.features.map(f=>({geometry:f.geometry,properties:f.properties}))};feedErr=false;dbDo('data','readwrite',s=>s.put(feed)).catch(()=>{})}catch(e){feedErr=true}
+ asking=false;rating()}
+async function startCaic(){feed=await dbDo('data','readonly',s=>s.get('caic-feed')).catch(()=>null)||null;rating();askCaic();setInterval(()=>{rating();askCaic()},60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){rating();askCaic()}});addEventListener('online',()=>askCaic())}
+$('caic').onclick=()=>{const o=$('cinfo').hidden;$('cinfo').hidden=!o;$('caic').setAttribute('aria-expanded',o);if(o&&feedErr)askCaic()};
 const say2=(t,bad)=>{$('amsg').textContent=t;$('amsg').style.color=bad?'#a81d13':''};let busy=false;
 async function saveArea(){if(busy)return;const [la,lo]=ctr;if(la<37||la>41||lo<-109.05||lo>-102.05)return say2('Move the red box inside Colorado first.',1);
  busy=true;$('asave').disabled=true;const l0=lo<-108?-111:-105,z=l0===-111?26912:26913,[e,n]=proj(la,lo,l0),[W,H]=want(),x0=Math.round(e-W*C/2),y0=Math.round(n+H*C/2);
@@ -467,7 +499,7 @@ $('aopen').onclick=()=>{$('areas').hidden=false;listAreas();sized();drawPick();$
  if(!AREA){setup();const z=await get('elevation.json',0,0,1680460),x=await get('exposure.json',1321706,0,1680460);$('pct').textContent='Drawing the terrain';await new Promise(r=>setTimeout(r,30));decode(z,x)}
  try{const s=JSON.parse(localStorage.getItem(lineKey()));if(Array.isArray(s))drawn=s.filter(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)&&inB(p[0],p[1]))}catch(e){}
  try{if(localStorage.getItem('base')==='sat'&&(photo=await loadPhoto())){sat=true;sizeTex()}}catch(e){photo=null;sat=false;sizeTex()}
- build();paint();$('load').remove();route();setTimeout(()=>{try{localStorage.removeItem('opening')}catch(e){}},4000);if(stuck)say(`"${stuck}" did not finish opening`,'','Showing Jones Pass instead. Open it again from Areas. If this repeats, save a smaller area.','#a81d13');new ResizeObserver(()=>route()).observe($('prof').parentNode);window.__t={get sat(){return sat},get photo(){return photo},tc,get W(){return W},get H(){return H},get T(){return T},tiff,proj,sideAngle,poleAngle,upFrom,toXY,cam,ctl,read,pick,at,latlon,SL,ST,RU,Z}
+ startCaic();build();paint();$('load').remove();route();setTimeout(()=>{try{localStorage.removeItem('opening')}catch(e){}},4000);if(stuck)say(`"${stuck}" did not finish opening`,'','Showing Jones Pass instead. Open it again from Areas. If this repeats, save a smaller area.','#a81d13');new ResizeObserver(()=>route()).observe($('prof').parentNode);window.__t={get sat(){return sat},get photo(){return photo},tc,get W(){return W},get H(){return H},get T(){return T},tiff,proj,sideAngle,poleAngle,upFrom,toXY,cam,ctl,read,pick,at,latlon,SL,ST,RU,Z}
 }catch(e){$('load').firstChild.textContent='The map could not load';$('pct').textContent=e.message+'. Check your connection and reload. The map needs WebGL.'}})();
 }
 </script></body></html>
