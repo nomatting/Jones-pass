@@ -14,7 +14,8 @@ onmessage=e=>{const d=e.data;
  let res;if(d.sum){if(day!==d.day){day=d.day;at=0;acc.fill(0)}
   // add or take away ten-minute steps until the total matches the slider
   if(at-d.n>d.n){at=0;acc.fill(0)}
-  while(at<d.n){light(d.dirs[at++],d.km);for(let k=0;k<acc.length;k++)acc[k]+=out[k]}while(at>d.n){light(d.dirs[--at],d.km);for(let k=0;k<acc.length;k++)acc[k]-=out[k]}
+  const add=(i,g)=>{light(d.dirs[i],d.km);const f=d.wt?d.wt[i]:1;for(let k=0;k<acc.length;k++)acc[k]+=g*Math.round(out[k]*f)};
+  while(at<d.n)add(at++,1);while(at>d.n)add(--at,-1);
   res=new Uint8Array(acc.length);for(let k=0;k<res.length;k++)res[k]=Math.min(255,acc[k]*.03+.5)}
  light(d.now,d.km);let a=0,b=0;for(let k=0;k<out.length;k++)if(st[k]){a++;if(out[k]>4)b++}
  if(!res)res=out.slice();postMessage({v:res,pc:a?b/a:null,id:d.id},[res.buffer])};
