@@ -124,10 +124,11 @@ footer{grid-template-columns:minmax(0,1fr);padding:8px 12px;max-height:44vh}#leg
 <p><b>GPS.</b> Your dot comes from the phone and can be tens of metres off, more under trees or cliffs. The blue ring is the phone's own error estimate. The reading reports the most serious shading anywhere inside that ring. The app does not track you when the screen is off, and has no compass.</p>
 <p><b>Satellite photo.</b> USGS and USDA aerial photos, usually taken in summer and sometimes years old. Use them to see where forest, gaps and open slopes are. Small areas are sharper than large ones. Trees do not make a slope safe: avalanches run through open forest, and scattered trees or gaps can be a sign of past slides.</p>
 <p><b>CAIC rating.</b> The danger rating comes from the Colorado Avalanche Information Center through avalanche.org. It is the highest rating for the zone over the forecast period, and it does not change the map colors. AvyDar removes it when it expires. It does not cover which slope directions or elevations are worst: read the full forecast for that.</p>
+<p><b>Sharp terrain.</b> The shading comes from the finest terrain USGS has, up to 4,096 dots across an area, so smaller areas look sharper. It shows small features the 10 m model cannot: the red and amber areas, slope angles and tapped slopes still come from the 10 m data.</p>
 <p><b>Sharpened spots.</b> Finer USGS terrain and photos for a 1.5 mile square. The red and amber areas still come from the 10 m model, so small steep rolls you can now see may have no color. Tap one to read its slope from the finer data. Fine terrain can include small errors under dense trees.</p>
 <p><b>Slope meter.</b> Uses the phone's tilt sensor, not the map, and works offline. Expect an error of a couple of degrees, more if you are not looking straight across the slope. From directly above or below you only get a rough average, which can hide steeper sections. Take readings from a spot that is not on or below the slope. The camera picture is not recorded or sent anywhere.</p>
 <p><b>In the field.</b> Treat this as a backup to a dedicated navigation app and a paper map. It does not know today's danger. Carry a beacon, shovel and probe with partners who know how to use them.</p>
-<p>Version <span id="ver">b6358655ef</span></p></details>
+<p>Version <span id="ver">71bc6dd5db</span></p></details>
 </footer></div>
 <div id="areas" role="dialog" aria-modal="true" aria-label="Areas" hidden>
 <div id="atop"><header><h2>Saved areas</h2><button id="aclose">Close</button></header><ul id="alist"></ul></div>
@@ -189,12 +190,12 @@ const tint=k=>{if(mode==='ava')return ST[k]?[stR,.62]:RU[k]?[ruR,.5]:null;
  if(mode==='slope'){const s=SL[k]/100;if(s<25)return null;return [scR[s<30?0:s<35?1:s<40?2:s<45?3:4],.6]}
  if(mode==='aspect')return SL[k]/100<5?null:[acR[Math.round(AS[k]/100/45)%8],.5];return null};
 function legend(){const r=(c,t)=>`<div><i style="background:${c}"></i>${t}</div>`;
- $('legend').innerHTML=mode==='ava'?r('#d8675d','Could start a slide')+r('#f2c06e','Could be hit from above')+'<p>Estimated from terrain shape only</p>':mode==='slope'?SC.map(s=>r(s[1],s[2])).join(''):mode==='aspect'?`<div style="flex-wrap:wrap;gap:4px 10px">${AN.map((n,i)=>`<span style="display:flex;gap:4px;align-items:center"><i style="background:${AC[i]}"></i>${n}</span>`).join('')}</div><p>Direction the slope faces</p>`:`<div>Contours every ${R>1.6?400:200} ft</div>`}
+ $('legend').innerHTML=mode==='ava'?r('#d8675d','Could start a slide')+r('#f2c06e','Could be hit from above')+'<p>Estimated from terrain shape only</p>':mode==='slope'?SC.map(s=>r(s[1],s[2])).join(''):mode==='aspect'?`<div style="flex-wrap:wrap;gap:4px 10px">${AN.map((n,i)=>`<span style="display:flex;gap:4px;align-items:center"><i style="background:${AC[i]}"></i>${n}</span>`).join('')}</div><p>Direction the slope faces</p>`:`<div>Contours every ${relief?contourFt(W,H):R>1.6?400:200} ft</div>`}
 
 // ---- Texture: hillshade, shading layer, contours and lines, draped on the mesh
 const tc=document.createElement('canvas'),tx=tc.getContext('2d');let T=2,TW,TH,R=1,cx,cz,tex,base;
-let sat=false,photo=null;const tintC=document.createElement('canvas');
-function sizeTex(){T=sat?4096/Math.max(W,H):Math.min(2,3072/Math.max(W,H));TW=Math.round(W*T);TH=Math.round(H*T);base=null;tc.width=TW;tc.height=TH;if(tex)tex.dispose()}
+let sat=false,photo=null,relief=null;const layered=()=>sat||!!relief;const tintC=document.createElement('canvas');
+function sizeTex(){T=layered()?4096/Math.max(W,H):Math.min(2,3072/Math.max(W,H));TW=Math.round(W*T);TH=Math.round(H*T);base=null;tc.width=TW;tc.height=TH;if(tex)tex.dispose()}
 function setup(){sizeTex();cx=W*C/2;cz=H*C/2;R=Math.max(1,Math.max(W,H)/1113);V.all=[cx,cz,1000*R,7600*R,9800*R];if(AREA)V.top=[cx,cz,0,8200*R,10]}
 // Red and amber edges are softened from 10 m squares. The cutoff is set low so rounding can only grow an area, not hide a thin one
 let sST=null,sRU=null;const EDGE=.36*255;
@@ -203,10 +204,12 @@ function soften(A){const o=new Uint8Array(W*H);for(let y=0;y<H;y++)for(let x=0;x
 function tintAt(fx,fy){const a=Math.min(W-2,Math.max(0,fx|0)),b=Math.min(H-2,Math.max(0,fy|0)),p=Math.min(1,Math.max(0,fx-a)),q=Math.min(1,Math.max(0,fy-b)),k=b*W+a,mix=A=>(A[k]*(1-p)+A[k+1]*p)*(1-q)+(A[k+W]*(1-p)+A[k+W+1]*p)*q;
  return mode==='ava'?(mix(sST)>=EDGE?[stR,.62]:mix(sRU)>=EDGE?[ruR,.5]:null):mode==='slope'?slopeTint(mix(SL)/100):mode==='aspect'?tint(k+(p>.5?1:0)+(q>.5?W:0)):null}
 // photo view: the shading becomes a see-through sheet over the photo
-function tintSheet(){if(mode==='plain'){tintC.width=tintC.height=1;return}tintC.width=W;tintC.height=H;const g=tintC.getContext('2d'),im=g.createImageData(W,H),d=im.data;for(let k=0;k<W*H;k++){const t=tint(k);if(t){const e=k*4;d[e]=t[0][0];d[e+1]=t[0][1];d[e+2]=t[0][2];d[e+3]=t[1]*165}}g.putImageData(im,0,0)}
-function lines2(){const st=(p,c,w,dash)=>{tx.beginPath();p.forEach((q,i)=>tx[i?'lineTo':'moveTo'](q[0]/C*T,q[1]/C*T));tx.lineJoin=tx.lineCap='round';tx.setLineDash(dash||[]);tx.strokeStyle=c;tx.lineWidth=w*Math.max(.5,T/2);tx.stroke()};
+function tintSheet(){if(mode==='plain'){tintC.width=tintC.height=1;return}const k=Math.min(2,2048/Math.max(W,H)),w=Math.round(W*k),h=Math.round(H*k);tintC.width=w;tintC.height=h;const g=tintC.getContext('2d'),im=g.createImageData(w,h);for(let y=0,e=0;y<h;y++)for(let x=0;x<w;x++,e+=4)tintPx(im.data,e,tintAt((x+.5)/k-.5,(y+.5)/k-.5));g.putImageData(im,0,0)}
+// one pixel of a colour sheet: solid tones to multiply over relief, or see-through ones over a photo
+function tintPx(d,e,t){if(sat){if(t){d[e]=t[0][0];d[e+1]=t[0][1];d[e+2]=t[0][2];d[e+3]=t[1]*165}return}if(!t){d[e]=d[e+1]=d[e+2]=d[e+3]=255;return}const c=t[0],o=t[1],p=1-o+c[0]*o*.0051,q=1-o+c[1]*o*.0051,u=1-o+c[2]*o*.0051,m=255/Math.max(p,q,u);d[e]=p*m;d[e+1]=q*m;d[e+2]=u*m;d[e+3]=255}
+function lines2(){const st=(p,c,w,dash)=>{tx.beginPath();p.forEach((q,i)=>tx[i?'lineTo':'moveTo'](q[0]/C*T,q[1]/C*T));tx.lineJoin=tx.lineCap='round';tx.setLineDash(dash||[]);tx.strokeStyle=c;tx.lineWidth=w*Math.max(.5,Math.min(T/2,1.2));tx.stroke()};
  TRAILS.forEach(p=>{st(p,'#fff',5);st(p,'#23313f',2.6,[8*T/2,6*T/2])});ROADS.forEach(p=>{st(p,'#fff',6);st(p,'#14273a',3)});if(ROAD){st(ROAD,'#fff',8);st(ROAD,'#14273a',4.5)}}
-function paint(){if(!sST){sST=soften(ST);sRU=soften(RU)}tintSheet();if(sharpMesh)sharpTint();if(sat)return overlay();
+function paint(){if(!sST){sST=soften(ST);sRU=soften(RU)}if(layered())tintSheet();if(sharpMesh)sharpTint();if(layered())return overlay();
  const im=tx.createImageData(TW,TH),d=im.data;
  const LA=new Float32Array(W*H);for(let k=0;k<W*H;k++){const s=SL[k]/18000*Math.PI,a=(AS[k]/100-315)*Math.PI/180;LA[k]=Math.max(0,.707*Math.cos(s)+.707*Math.sin(s)*Math.cos(a))}
  for(let y=0;y<TH;y++){const fy=Math.min(H-1.001,Math.max(0,(y+.5)/T-.5)),b0=fy|0,q=fy-b0;for(let x=0;x<TW;x++){const fx=Math.min(W-1.001,Math.max(0,(x+.5)/T-.5)),a0=fx|0,p=fx-a0,k0=b0*W+a0,w0=(1-p)*(1-q),w1=p*(1-q),w2=(1-p)*q,w3=p*q,mix=A=>A[k0]*w0+A[k0+1]*w1+A[k0+W]*w2+A[k0+W+1]*w3;
@@ -221,7 +224,7 @@ function paint(){if(!sST){sST=soften(ST);sRU=soften(RU)}tintSheet();if(sharpMesh
  tx.putImageData(im,0,0);
  lines2();
  base=tx.getImageData(0,0,TW,TH);overlay()}
-function overlay(){if(sat){tx.drawImage(photo,0,0,TW,TH);if(mode!=='plain')tx.drawImage(tintC,0,0,TW,TH);lines2()}else tx.putImageData(base,0,0);tx.setLineDash([]);
+function overlay(){if(layered()){tx.drawImage(sat?photo:relief,0,0,TW,TH);if(mode!=='plain'){tx.globalCompositeOperation=sat?'source-over':'multiply';tx.drawImage(tintC,0,0,TW,TH);tx.globalCompositeOperation='source-over'}lines2()}else tx.putImageData(base,0,0);tx.setLineDash([]);
  if(drawn.length){const P=drawn.map(q=>[q[0]/C*T,q[1]/C*T]);for(const [c,w] of[['#fff',10],['#0b5cad',6]]){tx.strokeStyle=tx.fillStyle=c;tx.lineWidth=w*Math.max(.6,T/2);tx.beginPath();P.forEach((p,i)=>tx[i?'lineTo':'moveTo'](p[0],p[1]));tx.stroke();P.forEach(p=>{tx.beginPath();tx.arc(p[0],p[1],w*.9*Math.max(.6,T/2),0,7);tx.fill()})}}
  if(tex)tex.needsUpdate=true;if(sharp)paintSharp();dirty=true}
 
@@ -239,7 +242,7 @@ function fineNote(x,y){if(!sharp||!inSharp(x,y)||rim(x,y)<60||!sharp.fine)return
 function sink(){const {g,nx,ny,S}=mainMesh,p=g.attributes.position.array;for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const X=i*S,Y=j*S,x=(X+.5)*C,y=(Y+.5)*C;p[(j*nx+i)*3+1]=Z[Y*W+X]-(sharp&&inSharp(x,y)&&rim(x,y)>S*C*1.5?90:0)}g.attributes.position.needsUpdate=true}
 // colour sheet for the spot: solid tones to multiply over the relief, or see-through ones over the photo
 function sharpTint(){const M=1200,c=sharpMesh.tint;c.width=c.height=M;const g=c.getContext('2d'),im=g.createImageData(M,M),d=im.data;for(let y=0;y<M;y++)for(let x=0;x<M;x++){const e=(y*M+x)*4,t=tintAt((sharp.x+(x+.5)*FL/M)/C-.5,(sharp.y+(y+.5)*FL/M)/C-.5);
-  if(sat){if(t){d[e]=t[0][0];d[e+1]=t[0][1];d[e+2]=t[0][2];d[e+3]=t[1]*165}}else{const v=t&&t[0].map(q=>1-t[1]+q/255*t[1]*1.3),m=t&&Math.max(...v);for(let i=0;i<3;i++)d[e+i]=t?255*v[i]/m:255;d[e+3]=255}}g.putImageData(im,0,0)}
+  tintPx(d,e,t)}g.putImageData(im,0,0)}
 function paintSharp(){const m=sharpMesh;if(!m)return;const N=m.c.width,g=m.g2,k=N/FL;g.setTransform(1,0,0,1,0,0);g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
  if(sat&&sharp.img)g.drawImage(sharp.img,0,0,N,N);else if(sat)g.drawImage(photo,sharp.x/C/W*photo.naturalWidth,sharp.y/C/H*photo.naturalHeight,FL/C/W*photo.naturalWidth,FL/C/H*photo.naturalHeight,0,0,N,N);else g.drawImage(m.shade,0,0,N,N);
  if(mode!=='plain'){g.globalCompositeOperation=sat?'source-over':'multiply';g.drawImage(m.tint,0,0,N,N);g.globalCompositeOperation='source-over'}
@@ -296,7 +299,7 @@ let ren,cam,ctl,scene,Rmin;
 function build(){
  ren=new THREE.WebGLRenderer({canvas:$('gl'),antialias:true});ren.setPixelRatio(Math.min(2,devicePixelRatio||1));ren.setClearColor('#b9d3e6');
  scene=new THREE.Scene();cam=new THREE.PerspectiveCamera(45,1,20,40000*R);
- const S=Math.ceil(Math.max(W,H)/650),nx=Math.floor((W-1)/S)+1,ny=Math.floor((H-1)/S)+1,pos=new Float32Array(nx*ny*3),uv=new Float32Array(nx*ny*2),ix=new Uint32Array((nx-1)*(ny-1)*6);
+ const S=Math.ceil(Math.max(W,H)/1120),nx=Math.floor((W-1)/S)+1,ny=Math.floor((H-1)/S)+1,pos=new Float32Array(nx*ny*3),uv=new Float32Array(nx*ny*2),ix=new Uint32Array((nx-1)*(ny-1)*6);
  for(let j=0,p=0,u=0;j<ny;j++)for(let i=0;i<nx;i++){const X=i*S,Y=j*S;pos[p++]=(X+.5)*C-cx;pos[p++]=Z[Y*W+X];pos[p++]=(Y+.5)*C-cz;uv[u++]=(X+.5)/W;uv[u++]=1-(Y+.5)/H}
  let n=0;for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){const a=j*nx+i;ix.set([a,a+nx,a+1,a+1,a+nx,a+nx+1],n);n+=6}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setIndex(new THREE.BufferAttribute(ix,1));
@@ -497,6 +500,25 @@ async function makePhoto(a,tell,size=4096,keep=true){const k=size/Math.max(a.W,a
  const run=async()=>{while(jobs.length)await one(jobs.shift())};try{await Promise.all([1,2,3,4,5,6].map(run))}catch(e){jobs.length=0;cv.width=cv.height=0;throw e}
  const jpg=await new Promise((ok,no)=>cv.toBlob(b=>b?ok(b):no(Error('Not enough memory for the photo')),'image/jpeg',.86));cv.width=cv.height=0;const buf=await jpg.arrayBuffer();if(!keep)return buf;
  await dbDo('data','readwrite',s=>s.put({id:a.id+'-photo',buf,res}));return buf.byteLength}
+// Sharp relief for a whole area: USGS draws the shading from its finest terrain, up to 4096 dots across. Contours are added here
+async function makeRelief(a,Zs,zk,tell){const w=a.W,h=a.H,k=4096/Math.max(w,h),PW=Math.round(w*k),PH=Math.round(h*k),cv=document.createElement('canvas');cv.width=PW;cv.height=PH;const g=cv.getContext('2d'),zone=a.LON0===-111?26912:26913,nx=Math.ceil(PW/1024),ny=Math.ceil(PH/1024),jobs=[],mx=w*C/PW,my=h*C/PH,M=3;
+ for(let j=0;j<ny;j++)for(let i=0;i<nx;i++)jobs.push([Math.floor(PW*i/nx),Math.floor(PH*j/ny),Math.floor(PW*(i+1)/nx),Math.floor(PH*(j+1)/ny)]);const tot=jobs.length;let done=0;tell(0);
+ // same tones as the rest of the map: 95 in full shade, 260 in full light
+ g.fillStyle='rgb(92,94,98)';g.fillRect(0,0,PW,PH);g.globalCompositeOperation='lighter';g.globalAlpha=.647;
+ const one=async([x0,y0,x1,y1])=>{const W2=x1-x0+2*M,H2=y1-y0+2*M,u='https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?'+new URLSearchParams({bbox:[a.X0+(x0-M)*mx,a.Y0-(y1+M)*my,a.X0+(x1+M)*mx,a.Y0-(y0-M)*my].join(),bboxSR:zone,imageSR:zone,size:W2+','+H2,format:'jpg',compressionQuality:90,interpolation:'RSP_BilinearInterpolation',renderingRule:'{"rasterFunction":"Hillshade Gray"}',f:'image'});
+  for(let t=0;;t++)try{const b=await(await wait(u,{},60000)).blob();if(!/^image/.test(b.type))throw Error('USGS did not return the relief');const l=URL.createObjectURL(b),im=new Image();im.src=l;await im.decode();if(im.naturalWidth!==W2||im.naturalHeight!==H2)throw Error('USGS returned a different size');g.drawImage(im,M,M,x1-x0,y1-y0,x0,y0,x1-x0,y1-y0);URL.revokeObjectURL(l);break}catch(e){if(t>2)throw e;await new Promise(q=>setTimeout(q,1500*(t+1)))}
+  tell(Math.round(++done/tot*100))};
+ const run=async()=>{while(jobs.length)await one(jobs.shift())};try{await Promise.all([run(),run(),run()])}catch(e){jobs.length=0;cv.width=cv.height=0;throw e}
+ g.globalAlpha=1;g.globalCompositeOperation='source-over';
+ const CF=contourFt(w,h),zz=(x,y)=>{const i=Math.min(w-1.001,Math.max(0,x/k-.5)),j=Math.min(h-1.001,Math.max(0,y/k-.5)),p=i|0,q=j|0,u=i-p,v=j-q,n=q*w+p;return ((Zs[n]*(1-u)+Zs[n+1]*u)*(1-v)+(Zs[n+w]*(1-u)+Zs[n+w+1]*u)*v)*zk*FT/CF};
+ let pv=null;for(let y0=0;y0<PH;y0+=256){const hh=Math.min(256,PH-y0),im=g.getImageData(0,y0,PW,hh),d=im.data;for(let y=0;y<hh;y++){const row=new Float32Array(PW);for(let x=0;x<PW;x++)row[x]=zz(x+.5,y0+y+.5);if(pv)for(let x=1;x<PW;x++){const n=Math.floor(row[x]),l=Math.floor(row[x-1]),t=Math.floor(pv[x]);if(n!==l||n!==t){const f=Math.max(n,l,t)%5===0?.55:.8,e=(y*PW+x)*4;d[e]*=f;d[e+1]*=f;d[e+2]*=f}}pv=row}g.putImageData(im,0,y0)}
+ const jpg=await new Promise((ok,no)=>cv.toBlob(b=>b?ok(b):no(Error('Not enough memory for the relief')),'image/jpeg',.88));cv.width=cv.height=0;const buf=await jpg.arrayBuffer();await dbDo('data','readwrite',s=>s.put({id:a.id+'-relief',buf}))}
+const contourFt=(w,h)=>Math.max(w,h)>1780?400:Math.max(w,h)>1200?200:100;
+async function loadRelief(){const p=await dbDo('data','readonly',s=>s.get((AREA?AREA.id:'jones')+'-relief')).catch(()=>null);if(!p)return null;const m=new Image();m.src=URL.createObjectURL(new Blob([p.buf],{type:'image/jpeg'}));await m.decode();return m}
+// areas saved before this was standard, and the built-in one, fetch their relief the first time they are open online
+let reliefTry=false;async function autoRelief(){if(relief||reliefTry||!navigator.onLine||!Z)return;reliefTry=true;const o=$('off'),was=[o.textContent,o.className];
+ try{await makeRelief(here(),Z,1,p=>{if(o.disabled)o.textContent=`Sharpening map, ${p}%`});relief=await loadRelief();if(relief){if(!sat)sizeTex();paint();legend()}}catch(e){setTimeout(()=>{reliefTry=false},6e4)}
+ if(o.disabled){o.textContent='Saved for offline';o.className=was[1]||'ok'}}
 async function loadPhoto(){const p=await dbDo('data','readonly',s=>s.get(photoId())).catch(()=>null);if(!p)return null;const m=new Image();m.src=URL.createObjectURL(new Blob([p.buf],{type:'image/jpeg'}));await m.decode();m.res=p.res;return m}
 let getting=false;const here=()=>AREA?{id:AREA.id,W,H,X0,Y0,LON0,la:AREA.la}:{id:'jones',W,H,X0,Y0,LON0,la:39.775};
 function layerUi(t,bad){for(const b of $('lmenu').querySelectorAll('button'))b.setAttribute('aria-pressed',(b.dataset.b==='sat')===sat);$('lmsg').style.color=bad?'#a81d13':'';
@@ -550,7 +572,8 @@ const a={id:'a'+Date.now(),name:$('anew').value.trim()||`Area ${la.toFixed(2)}, 
   a.m=new Uint8Array(Math.ceil(W*H/4));for(let i=0;i<W*H;i++)a.m[i>>2]|=m[i]<<(i&3)*2;
   say2('Adding roads, trails and names.');a.osm=await lines(a);
   await dbDo('data','readwrite',s=>s.put(a));const back=await dbDo('data','readonly',s=>s.get(a.id));if(!back||back.z.length!==W*H||back.m.length!==a.m.length)throw Error('The phone did not keep the data');
-  let ph='';try{await makePhoto(a,p=>say2(`Adding the satellite photo, ${p}%. Keep the app open.`))}catch(e){ph=' The satellite photo did not download. You can add it later from the layers button.'}
+  let ph='';try{await makeRelief(a,a.z,.1,p=>say2(`Adding the sharp terrain, ${p}%. Keep the app open.`))}catch(e){ph=' The sharp terrain did not download. The app will try again when you open this area online.'}
+  try{await makePhoto(a,p=>say2(`Adding the satellite photo, ${p}%. Keep the app open.`))}catch(e){ph+=' The satellite photo did not download. You can add it later from the layers button.'}
   const {id,name,LON0:q0,X0:qx,Y0:qy,la:qa,lo:qo,t:qt}=a;await dbDo('meta','readwrite',s=>s.put({id,name,W,H,LON0:q0,X0:qx,Y0:qy,la:qa,lo:qo,t:qt}));
   try{navigator.storage.persist()}catch(e){}await loadMeta();listAreas();$('anew').value='';say2(`Saved "${a.name}" for offline. Includes ${a.roads.length} road lines, ${a.trails.length} trail lines and ${a.places.length} names.${a.osm?'':' Some of these did not download. To retry, delete it and save again.'}${ph}`)}
  catch(e){say2('Not saved. '+(e.name==='AbortError'?'The download took too long.':e.name==='TypeError'?'Could not reach the data server. Check your signal.':e.name==='QuotaExceededError'?'This phone is out of space for the app.':e.message+'.'),1)}
@@ -558,7 +581,7 @@ const a={id:'a'+Date.now(),name:$('anew').value.trim()||`Area ${la.toFixed(2)}, 
 const go=id=>{try{localStorage.setItem('area',id)}catch(e){return say2('This browser is blocking storage, so areas cannot be opened.',1)}location.reload()};
 function listAreas(){const ul=$('alist');ul.textContent='';for(const m of[{id:'jones',name:'Jones Pass'},...metas]){const li=document.createElement('li'),s=document.createElement('span'),o=document.createElement('button'),cur=(AREA?AREA.id:'jones')===m.id;s.textContent=m.name+` (${mi(dims(m)[0])} by ${mi(dims(m)[1])} mi)`;o.textContent=cur?'Showing':'Open';o.disabled=cur;o.onclick=()=>go(m.id);li.append(s,o);
  if(m.id!=='jones'){const d=document.createElement('button');d.textContent='Delete';let sure=false;d.onclick=async()=>{if(!sure){sure=true;d.textContent='Tap again to delete';setTimeout(()=>{sure=false;d.textContent='Delete'},4000);return}
-  await dbDo('meta','readwrite',s=>s.delete(m.id));await dbDo('data','readwrite',s=>s.delete(m.id));await dbDo('data','readwrite',s=>s.delete(m.id+'-photo'));await dbDo('data','readwrite',s=>s.delete(IDBKeyRange.bound(m.id+'-d-',m.id+'-d-\uffff')));try{localStorage.removeItem('line-'+m.id)}catch(e){}if(cur)return go('jones');await loadMeta();listAreas()};li.append(d)}ul.append(li)}}
+  await dbDo('meta','readwrite',s=>s.delete(m.id));await dbDo('data','readwrite',s=>s.delete(m.id));await dbDo('data','readwrite',s=>s.delete(m.id+'-photo'));await dbDo('data','readwrite',s=>s.delete(m.id+'-relief'));await dbDo('data','readwrite',s=>s.delete(IDBKeyRange.bound(m.id+'-d-',m.id+'-d-\uffff')));try{localStorage.removeItem('line-'+m.id)}catch(e){}if(cur)return go('jones');await loadMeta();listAreas()};li.append(d)}ul.append(li)}}
 // Picker: USGS topo tiles in Web Mercator
 const SPOTS=[['Berthoud Pass',39.798,-105.777],['Loveland Pass',39.664,-105.879],['Vail Pass',39.531,-106.217],['Hoosier Pass',39.362,-106.063],['Independence Pass',39.109,-106.564],['Cameron Pass',40.521,-105.893],['Bear Lake, Rocky Mountain NP',40.312,-105.646],['Rabbit Ears Pass',40.385,-106.612],['Monarch Pass',38.497,-106.325],['Crested Butte',38.87,-106.988],['Red Mountain Pass',37.899,-107.712],['Molas Pass',37.737,-107.698],['Lizard Head Pass',37.811,-107.906],['Wolf Creek Pass',37.483,-106.802]];
 let ctr=[39.2,-106.2],zm=7;const px=(la,lo,z)=>{const n=256*2**z,s=Math.sin(la*Math.PI/180);return [(lo+180)/360*n,(.5-Math.log((1+s)/(1-s))/(4*Math.PI))*n]},un=(x,y,z)=>{const n=256*2**z;return [Math.atan(Math.sinh(Math.PI*(1-2*y/n)))*180/Math.PI,x/n*360-180]};
@@ -569,7 +592,7 @@ function drawPick(){const el=$('pick'),w=el.clientWidth,h=el.clientHeight,[x,y]=
  const mp=156543.034*Math.cos(ctr[0]*Math.PI/180)/2**zm;const [fw,fh]=want();$('frame').style.width=fw*C/mp+'px';$('frame').style.height=fh*C/mp+'px'}
 function want(){return [$('aw').value,$('ah').value].map(v=>Math.round(v*1609.344/C))}
 function fit(top){const el=$('pick'),[fw,fh]=want();let z=top;for(;z>6;z--){const mp=156543.034*Math.cos(ctr[0]*Math.PI/180)/2**z;if(fw*C/mp<el.clientWidth*.92&&fh*C/mp<el.clientHeight*.92)break}zoomTo(z)}
-function sized(){const [w,h]=want(),n=w*h/1e6;$('awt').textContent=`Width ${$('aw').value} mi`;$('aht').textContent=`Height ${$('ah').value} mi`;if(!busy)say2(`Downloads about ${Math.round(n*4+10)} MB and uses about ${Math.round(n*2.4+6)} MB on your phone.${n>4?' Use Wi-Fi. Large areas also open more slowly.':''}`)}
+function sized(){const [w,h]=want(),n=w*h/1e6;$('awt').textContent=`Width ${$('aw').value} mi`;$('aht').textContent=`Height ${$('ah').value} mi`;if(!busy)say2(`Downloads about ${Math.round(n*4+18)} MB and uses about ${Math.round(n*2.4+12)} MB on your phone.${n>4?' Use Wi-Fi. Large areas also open more slowly.':''}`)}
 const zoomTo=z=>{zm=Math.max(6,Math.min(14,z));drawPick()};for(const i of['aw','ah'])$(i).oninput=()=>{sized();if(zm>8)fit(Math.min(zm+1,12));else drawPick()};
 {const el=$('pick'),P=new Map();let d0=0;el.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;el.setPointerCapture(e.pointerId);P.set(e.pointerId,[e.clientX,e.clientY]);d0=0});
  el.addEventListener('pointermove',e=>{const o=P.get(e.pointerId);if(!o)return;const n=[e.clientX,e.clientY];P.set(e.pointerId,n);if(P.size===1){const [x,y]=px(ctr[0],ctr[1],zm);ctr=un(x-n[0]+o[0],y-n[1]+o[1],zm);drawPick()}else if(P.size===2){const [a,b]=[...P.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(!d0)d0=d;else if(d/d0>1.5){d0=d;zoomTo(zm+1)}else if(d/d0<.67){d0=d;zoomTo(zm-1)}}});
@@ -586,9 +609,10 @@ $('aopen').onclick=()=>{$('areas').hidden=false;listAreas();sized();drawPick();$
  if(want&&want!=='jones'){const a=await dbDo('data','readonly',s=>s.get(want)).catch(()=>null);if(a)useArea(a)}
  if(!AREA){setup();const z=await get('elevation.json',0,0,1680460),x=await get('exposure.json',1321706,0,1680460);$('pct').textContent='Drawing the terrain';await new Promise(r=>setTimeout(r,30));decode(z,x)}
  try{const s=JSON.parse(localStorage.getItem(lineKey()));if(Array.isArray(s))drawn=s.filter(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)&&inB(p[0],p[1]))}catch(e){}
+ try{relief=await loadRelief();if(relief)sizeTex()}catch(e){relief=null}
  try{if(localStorage.getItem('base')==='sat'&&(photo=await loadPhoto())){sat=true;sizeTex()}}catch(e){photo=null;sat=false;sizeTex()}
  let calm=true;try{calm=!localStorage.getItem('sharpening');localStorage.removeItem('sharpening')}catch(e){}
- startCaic();build();paint();listSharp().then(()=>{if(calm)pickSharp()});$('load').remove();route();setTimeout(()=>{try{localStorage.removeItem('opening')}catch(e){}},4000);if(stuck)say(`"${stuck}" did not finish opening`,'','Showing Jones Pass instead. Open it again from Areas. If this repeats, save a smaller area.','#a81d13');new ResizeObserver(()=>route()).observe($('prof').parentNode);window.__t={get sharp(){return sharp},at0,sharpAt:(x,y)=>sharpAt(x,y),fineSlope,get sat(){return sat},get photo(){return photo},tc,get W(){return W},get H(){return H},get T(){return T},tiff,proj,sideAngle,poleAngle,upFrom,toXY,cam,ctl,read,pick,at,latlon,SL,ST,RU,Z}
+ startCaic();build();paint();listSharp().then(()=>{if(calm)pickSharp()});legend();if(!stuck)setTimeout(autoRelief,2500);addEventListener('online',autoRelief);$('load').remove();route();setTimeout(()=>{try{localStorage.removeItem('opening')}catch(e){}},4000);if(stuck)say(`"${stuck}" did not finish opening`,'','Showing Jones Pass instead. Open it again from Areas. If this repeats, save a smaller area.','#a81d13');new ResizeObserver(()=>route()).observe($('prof').parentNode);window.__t={get relief(){return relief},get sharp(){return sharp},at0,sharpAt:(x,y)=>sharpAt(x,y),fineSlope,get sat(){return sat},get photo(){return photo},tc,get W(){return W},get H(){return H},get T(){return T},tiff,proj,sideAngle,poleAngle,upFrom,toXY,cam,ctl,read,pick,at,latlon,SL,ST,RU,Z}
 }catch(e){$('load').firstChild.textContent='The map could not load';$('pct').textContent=e.message+'. Check your connection and reload. The map needs WebGL.'}})();
 }
 </script></body></html>
