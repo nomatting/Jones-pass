@@ -10,5 +10,6 @@
  "index.html",
  "manifest.webmanifest",
  "three.min.js",
+ "model.js",
  "files.json"
 ]
