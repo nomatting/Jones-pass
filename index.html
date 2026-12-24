@@ -49,6 +49,17 @@ h2{font-size:17px;margin:0;line-height:1.2}
 #prof{width:100%;height:64px;display:block;margin-top:6px}
 details{grid-column:1/-1;font-size:15px}summary{cursor:pointer;font-weight:600;min-height:32px;padding-top:4px}
 details p{margin:4px 0 8px;max-width:75ch}
+#meter{position:fixed;inset:0;z-index:20;background:#22384c;display:grid;grid-template-rows:minmax(0,1fr) auto}
+#meter[hidden]{display:none}
+#sight{position:relative;overflow:hidden}
+#cam{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#cam[hidden],#sight .ln[hidden]{display:none}
+#sight .ln{position:absolute;left:50%;top:50%;width:200vmax;height:4px;margin:-2px 0 0 -100vmax;background:#fff;box-shadow:0 0 0 2px #0d1d2c}
+#sight #hz{height:0;background:none;box-shadow:none;border-top:3px dashed #ffd84a;margin-top:-1px;filter:drop-shadow(0 0 1px #000)}
+#tip{position:absolute;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top));background:#fffffff0;border-radius:8px;padding:8px 12px;font-size:15px;max-width:560px;margin:auto}
+#mp{background:var(--panel);padding:10px 16px calc(12px + env(safe-area-inset-bottom))}
+#ang{flex:none;min-width:104px;font-size:64px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums}
+#mrow{display:flex;gap:14px;align-items:center;min-height:68px}#mtx{font-size:16px;line-height:1.3}
 @media(max-width:700px){header{padding:8px 12px;gap:8px}h1{font-size:20px}.warn{flex-basis:calc(100% + 24px);margin:0 -12px -8px;padding:6px 12px;font-size:14px}
 footer{grid-template-columns:minmax(0,1fr);padding:8px 12px;max-height:44vh}#legend{font-size:13px;padding:6px 8px}#prof{height:40px}.big{font-size:19px}.views{left:0;right:0;top:auto;bottom:8px;display:flex;overflow-x:auto;padding:0 8px}.views button{flex:none;padding:0 11px}#modes button{padding:0 9px;font-size:14px}.tabs{gap:4px}footer{max-height:38vh}footer .row{margin-top:6px;flex-wrap:nowrap}footer .row button{padding:0 9px;font-size:14px}#legend p{display:none}}
 </style></head><body>
@@ -60,7 +71,7 @@ footer{grid-template-columns:minmax(0,1fr);padding:8px 12px;max-height:44vh}#leg
 </header>
 <div id="stage"><canvas id="gl" aria-label="3D terrain. Drag to rotate, pinch or scroll to zoom, two fingers or right drag to move, tap to read a point."></canvas><div id="labels"></div>
 <div id="legend"></div>
-<div class="views" role="group" aria-label="View"><button id="gps" aria-pressed="false">Find me</button><button data-v="pass">Pass</button><button data-v="th">Trailhead</button><button data-v="butler">Butler</button><button data-v="all">Overview</button><button data-v="top">Top down</button></div>
+<div class="views" role="group" aria-label="View"><button id="gps" aria-pressed="false">Find me</button><button id="mopen">Slope meter</button><button data-v="pass">Pass</button><button data-v="th">Trailhead</button><button data-v="butler">Butler</button><button data-v="all">Overview</button><button data-v="top">Top down</button></div>
 <div id="load"><b>Loading Jones Pass elevation data</b><span id="pct">Starting</span></div></div>
 <footer>
 <section aria-live="polite"><h2 id="pt">Tap the terrain to read a point</h2><div class="big" id="pv"></div><p class="sub" id="ps">Drag to rotate, pinch to zoom, two fingers to move.</p></section>
@@ -72,8 +83,13 @@ footer{grid-template-columns:minmax(0,1fr);padding:8px 12px;max-height:44vh}#leg
 <p><b>Possible runout (amber).</b> Ground a slide could reach moving downhill from a red area, stopping where the line back to the start flattens to 22°. This is an estimate, not an observed avalanche path, and it has not been checked against CAIC accident records or an ATES map. Very large slides can run farther.</p>
 <p><b>Not included.</b> Snowpack, wind loading, cornices, forest cover, slides climbing the opposite side of a valley, small gullies, cliffs under 10 m, and slopes beyond the edge of the map. Near the map edges, amber areas may be missing.</p>
 <p><b>GPS.</b> Your dot comes from the phone and can be tens of metres off, more under trees or cliffs. The blue ring is the phone's own error estimate. The reading reports the most serious shading anywhere inside that ring. The app does not track you when the screen is off, and has no compass.</p>
+<p><b>Slope meter.</b> Uses the phone's tilt sensor, not the map, and works offline. Expect an error of a couple of degrees, more if you are not looking straight across the slope. From directly above or below you only get a rough average, which can hide steeper sections. Take readings from a spot that is not on or below the slope. The camera picture is not recorded or sent anywhere.</p>
 <p><b>In the field.</b> Treat this as a backup to a dedicated navigation app and a paper map. It does not know today's danger. Carry a beacon, shovel and probe with partners who know how to use them.</p></details>
 </footer></div>
+<div id="meter" role="dialog" aria-modal="true" aria-label="Slope meter" hidden>
+<div id="sight"><video id="cam" playsinline muted autoplay></video><div class="ln" id="hz"></div><div class="ln" id="ln"></div><div id="tip"></div></div>
+<div id="mp"><div id="mrow"><div id="ang">--</div><div id="mtx" aria-live="polite"></div></div>
+<div class="row"><button id="mside" aria-pressed="true">Sight a slope</button><button id="mpole" aria-pressed="false">Lay on a pole</button><button id="mhold" aria-pressed="false">Hold</button><button id="mcal">Calibrate</button><button id="mclose">Close</button></div></div></div>
 <script src="three.min.js"></script>
 <script src="OrbitControls.js"></script>
 <script>
@@ -234,10 +250,52 @@ $('gl').addEventListener('webglcontextrestored',()=>{if(tex)tex.needsUpdate=true
 
 // ---- Offline copy
 (async()=>{const o=$('off');if(!('serviceWorker'in navigator)){o.textContent='No offline support here';return}
- try{await navigator.serviceWorker.register('sw.js');await navigator.serviceWorker.ready;
+ try{const had=!!navigator.serviceWorker.controller;let upd=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had){upd=true;o.textContent='Update ready: close and reopen'}});await navigator.serviceWorker.register('sw.js');await navigator.serviceWorker.ready;
   const need=await(await fetch('files.json')).json(),miss=[];for(const f of need)if(!await caches.match(new URL(f,location.href).href))miss.push(f);
   if(miss.length)throw Error(miss.join());let kept=false;try{kept=await navigator.storage.persist()}catch(e){}
-  o.textContent='Saved for offline';o.className='ok'}catch(e){o.textContent='Not saved for offline yet';}})();
+  if(!upd)o.textContent='Saved for offline';o.className='ok'}catch(e){o.textContent='Not saved for offline yet';}})();
+
+// ---- Slope meter. u is "up" in the phone's own axes (x right, y toward the top edge, z out of the screen)
+const D=Math.PI/180;let u=null,side=true,held=false,stream=null,on=false,cal=0,step=0,first=0,recent=[],ticket=0;
+try{const c=parseFloat(localStorage.getItem('jp-tilt'));if(Math.abs(c)<=5)cal=c}catch(e){}
+const scrA=()=>(screen.orientation&&screen.orientation.angle)||window.orientation||0;
+function upFrom(b,g){return [-Math.cos(b*D)*Math.sin(g*D),Math.sin(b*D),Math.cos(b*D)*Math.cos(g*D)]}
+function turn(v,a){const c=Math.cos(a*D),s=Math.sin(a*D);return [v[0]*c-v[1]*s,v[0]*s+v[1]*c,v[2]]}
+// Side view: the slope profile lies in the vertical plane square to the line of sight, and in the plane through the lens and the screen line.
+function sideAngle(v,scr){const h=[v[2]*v[0],v[2]*v[1],v[2]*v[2]-1],n=scr%180?[1,0,0]:[0,1,0];
+ const d=[n[1]*h[2]-n[2]*h[1],n[2]*h[0]-n[0]*h[2],n[0]*h[1]-n[1]*h[0]],m=Math.hypot(...d);return m<.05?null:Math.asin(Math.min(1,Math.abs(d[0]*v[0]+d[1]*v[1]+d[2]*v[2])/m))/D}
+const poleAngle=v=>Math.asin(Math.min(1,Math.abs(v[1])))/D;
+const pitch=v=>Math.abs(Math.asin(Math.max(-1,Math.min(1,v[2])))/D);
+const roll=v=>Math.atan2(v[0],v[1])/D;
+function msg(a,t,c){$('ang').textContent=a;$('ang').style.color=c||'';$('mtx').textContent=t}
+function tilt(e){if(!on||held||e.beta===null||e.gamma===null)return;const n=upFrom(e.beta,e.gamma);u=u?u.map((q,i)=>q+(n[i]-q)*.2):n;const m=Math.hypot(...u);u=u.map(q=>q/m);show()}
+function show(){if(!u||step)return;const v=turn(u,cal);$('hz').style.transform=`rotate(${roll(v)-scrA()}deg)`;
+ if(side&&pitch(v)>40){recent=[];return msg('--','Hold the phone upright and look straight across at the slope.')}
+ const a=side?sideAngle(v,scrA()):poleAngle(v);if(a===null)return msg('--','Hold the phone upright.');
+ recent.push(a);if(recent.length>20)recent.shift();const still=recent.length===20&&Math.max(...recent)-Math.min(...recent)<1.5,k=Math.round(a);
+ msg(k+'°',(k<25?'Below 25° at this spot. Check for steeper sections and for slopes above you.':k<30?'Close to 30°. Allow for error and treat it as avalanche terrain.':k<=45?'In the 30° to 45° range where most slab avalanches start.':'Steeper than 45°. Still avalanche terrain.')+(still?'':' Hold steady.'),k<25?'':k<30?'#8a5200':'#a81d13')}
+function tips(){$('ln').hidden=$('hz').hidden=!side;$('mside').setAttribute('aria-pressed',side);$('mpole').setAttribute('aria-pressed',!side);
+ $('tip').textContent=side?'Look at the slope from the side. Tilt the phone until the white line matches the slope. The yellow line is level.':'Rest a ski pole on the snow, pointing straight down the slope. Set the long edge of the phone along it.'}
+function camOff(){ticket++;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$('cam').srcObject=null;$('cam').hidden=true}
+async function camOn(){camOff();const mine=ticket;try{const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false});if(mine!==ticket||!on)return s.getTracks().forEach(t=>t.stop());stream=s;$('cam').srcObject=s;$('cam').hidden=false;await $('cam').play()}
+ catch(e){if(mine===ticket&&on&&side)$('tip').textContent='No camera access. Allow the camera for this app, or use Lay on a pole, which does not need it.'}}
+function hold(h){held=h;$('mhold').setAttribute('aria-pressed',h);$('mhold').textContent=h?'Release':'Hold';if(stream)h?$('cam').pause():$('cam').play().catch(()=>{})}
+function setSide(v){side=v;step=0;recent=[];$('mcal').textContent='Calibrate';hold(false);tips();v?camOn():camOff();show()}
+$('mopen').onclick=async()=>{$('meter').hidden=false;on=true;u=null;side=true;step=0;recent=[];hold(false);$('mcal').textContent='Calibrate';tips();msg('--','Starting the tilt sensor.');$('mclose').focus();
+ try{if(window.DeviceOrientationEvent&&DeviceOrientationEvent.requestPermission&&await DeviceOrientationEvent.requestPermission()!=='granted')throw 0}catch(e){return msg('--','Motion access was refused. Close the app fully, reopen it, and choose Allow.','#a81d13')}
+ if(!on)return;window.addEventListener('deviceorientation',tilt);camOn();setTimeout(()=>{if(on&&!u)msg('--','No tilt sensor data from this device.','#a81d13')},3000)};
+function closeM(){on=false;step=0;window.removeEventListener('deviceorientation',tilt);camOff();$('meter').hidden=true;$('mopen').focus()}
+$('mclose').onclick=closeM;$('meter').addEventListener('keydown',e=>{if(e.key==='Escape')closeM()});
+$('mside').onclick=()=>setSide(true);$('mpole').onclick=()=>setSide(false);$('mhold').onclick=()=>{if(u&&!step)hold(!held)};
+// Calibration: same edge down on a table, then turned end for end. The table's own tilt cancels out.
+$('mcal').onclick=()=>{if(!u)return;hold(false);if(!step){step=1;$('mcal').textContent='Record 1 of 2';$('tip').textContent='Stand the phone on one long edge on a firm table, screen upright. Hold it still for 2 seconds, then tap Record.';return msg('1','First position.')}
+ const p=roll(u),e=p-90*Math.sign(p);if(Math.abs(e)>15||Math.abs(u[2])>.26)return msg('--','Not on its long edge yet. Stand it upright on the long edge and tap Record again.','#a81d13');
+ if(step===1){first=p;step=2;$('mcal').textContent='Record 2 of 2';$('tip').textContent='Turn the phone end for end on the same spot, with the same edge down. Hold it still for 2 seconds, then tap Record.';return msg('2','Second position.')}
+ if(Math.sign(p)!==Math.sign(first))return msg('--','That is the other edge. Keep the same long edge down and tap Record again.','#a81d13');
+ const b=(e+first-90*Math.sign(first))/2;step=0;recent=[];$('mcal').textContent='Calibrate';tips();
+ if(Math.abs(b)>5){$('tip').textContent='Calibration was not saved: the two readings differ too much. Try again on a firm, flat surface.';return show()}
+ cal=b;try{localStorage.setItem('jp-tilt',String(b))}catch(x){}$('tip').textContent=`Calibrated. Correction: ${b.toFixed(1)}°. Check it against something with a known angle.`;show()};
+document.addEventListener('visibilitychange',()=>{if(!on)return;if(document.hidden)camOff();else{recent=[];if(side&&!held)camOn()}});
 
 let dn=null,multi=false;const cv=$('gl');
 cv.addEventListener('pointerdown',e=>{if(!e.isPrimary){multi=true;return}multi=false;dn=[e.clientX,e.clientY,performance.now()]});
@@ -250,7 +308,7 @@ $('road').onclick=()=>{drawing=false;drawn=[];setLine()};
  if(!window.THREE||!THREE.OrbitControls)throw Error('The 3D library did not load');
  const z=await get('elevation.json',0,0,1680460),x=await get('exposure.json',1321706,0,1680460);$('pct').textContent='Drawing the terrain';await new Promise(r=>setTimeout(r,30));
  decode(z,x);try{const s=JSON.parse(localStorage.getItem('jp-line'));if(Array.isArray(s))drawn=s.filter(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)&&inB(p[0],p[1]))}catch(e){}
- build();paint();$('load').remove();route();new ResizeObserver(()=>route()).observe($('prof').parentNode);window.__t={toXY,cam,ctl,read,pick,at,latlon,SL,ST,RU,Z}
+ build();paint();$('load').remove();route();new ResizeObserver(()=>route()).observe($('prof').parentNode);window.__t={sideAngle,poleAngle,upFrom,toXY,cam,ctl,read,pick,at,latlon,SL,ST,RU,Z}
 }catch(e){$('load').firstChild.textContent='The map could not load';$('pct').textContent=e.message+'. Check your connection and reload. The map needs WebGL.'}})();
 }
 </script></body></html>
