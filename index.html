@@ -33,7 +33,7 @@ h1{overflow-wrap:anywhere;font-size:24px;line-height:1.05;margin:0;font-weight:7
 #labels .pin::after,#labels .me::after{display:none}
 #labels .me{width:22px;height:22px;border:4px solid #fff;border-radius:50%;background:#1273ff;box-shadow:0 0 0 2px #0d1d2c}
 #labels .me.behind{opacity:.45}#labels .me.old{background:#7b8894}
-#off{font-size:14px;color:var(--mute);margin-left:auto}#off.ok{color:#176b37;font-weight:600}
+#off{font-size:14px;color:var(--mute);margin-left:auto;border:0;background:none;padding:0;opacity:1}#off.ok{color:#176b37}#off:not(:disabled){background:var(--go);color:#fff;padding:0 12px}
 #gps{background:var(--go);color:#fff;border-color:var(--go)}#gps[aria-pressed=true]{background:#1273ff}
 #load{position:absolute;inset:0;display:grid;place-content:center;text-align:center;background:var(--sky);font-size:18px;padding:20px}
 .views{position:absolute;right:10px;top:10px;display:grid;gap:6px}
@@ -77,7 +77,7 @@ details p{margin:4px 0 8px;max-width:75ch}
 footer{grid-template-columns:minmax(0,1fr);padding:8px 12px;max-height:44vh}#legend{font-size:13px;padding:6px 8px}#prof{height:40px}.big{font-size:19px}.views{left:0;right:0;top:auto;bottom:8px;display:flex;overflow-x:auto;padding:0 8px}.views button{flex:none;padding:0 11px}#modes button{padding:0 9px;font-size:14px}.tabs{gap:4px}footer{max-height:38vh}footer .row{margin-top:6px;flex-wrap:nowrap}footer .row button{padding:0 9px;font-size:14px}#legend p{display:none}}
 </style></head><body>
 <div id="app">
-<header><h1 id="aname">Jones Pass</h1><button id="aopen">Areas</button><span id="off">Saving for offline</span>
+<header><h1 id="aname">Jones Pass</h1><button id="aopen">Areas</button><button id="off" disabled>Saving for offline</button>
 <div class="tabs" id="modes" role="group" aria-label="Shading">
 <button data-m="ava" aria-pressed="true">Avalanche</button><button data-m="slope" aria-pressed="false">Slope angle</button><button data-m="aspect" aria-pressed="false">Aspect</button><button data-m="plain" aria-pressed="false">Terrain</button></div>
 <div class="warn">Planning aid. No shading does not mean safe. <a href="https://avalanche.state.co.us" target="_blank" rel="noopener">Read today's CAIC forecast</a></div>
@@ -98,7 +98,8 @@ footer{grid-template-columns:minmax(0,1fr);padding:8px 12px;max-height:44vh}#leg
 <p><b>Not included.</b> Snowpack, wind loading, cornices, forest cover, slides climbing the opposite side of a valley, small gullies, cliffs under 10 m, and slopes beyond the edge of the map. Near the map edges, amber areas may be missing.</p>
 <p><b>GPS.</b> Your dot comes from the phone and can be tens of metres off, more under trees or cliffs. The blue ring is the phone's own error estimate. The reading reports the most serious shading anywhere inside that ring. The app does not track you when the screen is off, and has no compass.</p>
 <p><b>Slope meter.</b> Uses the phone's tilt sensor, not the map, and works offline. Expect an error of a couple of degrees, more if you are not looking straight across the slope. From directly above or below you only get a rough average, which can hide steeper sections. Take readings from a spot that is not on or below the slope. The camera picture is not recorded or sent anywhere.</p>
-<p><b>In the field.</b> Treat this as a backup to a dedicated navigation app and a paper map. It does not know today's danger. Carry a beacon, shovel and probe with partners who know how to use them.</p></details>
+<p><b>In the field.</b> Treat this as a backup to a dedicated navigation app and a paper map. It does not know today's danger. Carry a beacon, shovel and probe with partners who know how to use them.</p>
+<p>Version <span id="ver">b905689593</span></p></details>
 </footer></div>
 <div id="areas" role="dialog" aria-modal="true" aria-label="Areas" hidden>
 <div id="atop"><header><h2>Saved areas</h2><button id="aclose">Close</button></header><ul id="alist"></ul></div>
@@ -273,10 +274,12 @@ $('gl').addEventListener('webglcontextrestored',()=>{if(tex)tex.needsUpdate=true
 
 // ---- Offline copy
 (async()=>{const o=$('off');if(!('serviceWorker'in navigator)){o.textContent='No offline support here';return}
- try{const had=!!navigator.serviceWorker.controller;let upd=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had){upd=true;o.textContent='Update ready: close and reopen'}});await navigator.serviceWorker.register('sw.js');await navigator.serviceWorker.ready;
+ try{const had=!!navigator.serviceWorker.controller;let upd=false;let used=false;addEventListener('pointerdown',()=>used=true,{once:true,capture:true});o.onclick=()=>location.reload();
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had)return;if(!used&&performance.now()<20000)return location.reload();upd=true;o.className='';o.disabled=false;o.textContent='Update now'});const reg=await navigator.serviceWorker.register('sw.js',{updateViaCache:'none'});
+  const look=()=>{if(!document.hidden&&navigator.onLine)reg.update().catch(()=>{})};document.addEventListener('visibilitychange',look);addEventListener('online',look);setInterval(look,6e5);await navigator.serviceWorker.ready;
   const need=await(await fetch('files.json')).json(),miss=[];for(const f of need)if(!await caches.match(new URL(f,location.href).href))miss.push(f);
   if(miss.length)throw Error(miss.join());let kept=false;try{kept=await navigator.storage.persist()}catch(e){}
-  if(!upd)o.textContent='Saved for offline';o.className='ok'}catch(e){o.textContent='Not saved for offline yet';}})();
+  if(!upd){o.textContent='Saved for offline';o.className='ok'}}catch(e){o.textContent='Not saved for offline yet';}})();
 
 // ---- Slope meter. u is "up" in the phone's own axes (x right, y toward the top edge, z out of the screen)
 const D=Math.PI/180;let u=null,side=true,held=false,stream=null,on=false,cal=0,step=0,first=0,recent=[],ticket=0;
