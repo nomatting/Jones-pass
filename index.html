@@ -46,6 +46,7 @@ h1{overflow-wrap:anywhere;font-size:24px;line-height:1.05;margin:0;font-weight:7
 #load{position:absolute;inset:0;display:grid;place-content:center;text-align:center;background:var(--sky);font-size:18px;padding:20px}
 .tools{position:absolute;z-index:3;right:calc(14px + env(safe-area-inset-right));top:calc(var(--top) + 12px);display:grid;gap:14px}
 .ic{position:relative;width:34px;height:30px;min-height:0;padding:0;display:grid;place-items:center;background:#ffffff73;border:1px solid #ffffffb3;border-radius:8px}.ic svg{width:26px;height:23px}.ic:active,.ic[aria-expanded=true]{background:#ffffffe0}
+.ic[aria-pressed=true]{background:#ffffffe0;color:var(--ink);border-color:var(--ink)}
 .ic::after{content:"";position:absolute;inset:-7px -8px}
 .pop{position:absolute;z-index:6;right:calc(62px + env(safe-area-inset-right));top:calc(var(--top) + 8px);width:190px;display:grid;gap:6px;background:#ffffffe6;border-radius:14px;padding:8px;box-shadow:0 2px 12px #14273a40}.pop[hidden]{display:none}.pop p{margin:0;font-size:14px;line-height:1.3}.pop p:empty{display:none}
 #vmenu{grid-template-columns:1fr 1fr}
@@ -100,7 +101,7 @@ footer{grid-template-columns:minmax(0,1fr);padding:8px 12px;max-height:44vh}#leg
 <div id="app">
 <header><h1 id="aname">Jones Pass</h1><button id="aopen">Areas</button><button id="off" disabled>Saving for offline</button>
 <div class="tabs" id="modes" role="group" aria-label="Shading">
-<button data-m="ava" aria-pressed="true">Avalanche</button><button data-m="slope" aria-pressed="false">Slope</button><button data-m="aspect" aria-pressed="false">Aspect</button><button data-m="sun" aria-pressed="false">Sun</button><button data-m="plain" aria-pressed="false">Plain</button></div>
+<button data-m="ava" aria-pressed="true">Avalanche</button><button data-m="slope" aria-pressed="false">Slope angle</button><button data-m="aspect" aria-pressed="false">Aspect</button><button data-m="plain" aria-pressed="false">Plain</button></div>
 <button id="caic" aria-expanded="false" aria-controls="cinfo"><span id="clev" aria-hidden="true">?</span><span id="ctxt">Checking the CAIC danger rating</span></button><div id="cinfo" hidden></div>
 <div class="warn">No color does not mean safe. <a href="https://avalanche.state.co.us" target="_blank" rel="noopener">Check the CAIC forecast</a></div>
 </header>
@@ -109,6 +110,7 @@ footer{grid-template-columns:minmax(0,1fr);padding:8px 12px;max-height:44vh}#leg
 <button id="gps" aria-pressed="false">Find me</button>
 <div class="tools"><button id="mpro" class="ic" aria-label="Open the camera slope meter" title="Slope meter"><svg viewBox="0 0 64 56" width="52" height="46" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 42a27 27 0 0 1 54 0v5H5z" fill="#ffffff66"/><path d="M20 42a12 12 0 0 1 24 0z"/><path d="M59.0 42.0L52.0 42.0M58.1 35.0L54.2 36.0M55.4 28.5L51.9 30.5M51.1 22.9L46.1 27.9M45.5 18.6L43.5 22.1M39.0 15.9L38.0 19.8M32.0 15.0L32.0 22.0M25.0 15.9L26.0 19.8M18.5 18.6L20.5 22.1M12.9 22.9L17.9 27.9M8.6 28.5L12.1 30.5M5.9 35.0L9.8 36.0M5.0 42.0L12.0 42.0" stroke-width="1.8"/><path d="M32 42L55.6 23.5" stroke="#c92a1e" stroke-width="3.4"/></svg></button>
 <button id="eye" class="ic" aria-label="Choose a view" title="Views" aria-expanded="false" aria-controls="vmenu"><svg viewBox="0 0 64 56" width="50" height="44" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" aria-hidden="true"><path d="M4 28C16 11 48 11 60 28 48 45 16 45 4 28z" fill="#ffffff80"/><circle cx="32" cy="28" r="10.5" fill="#2f7fc4"/><circle cx="32" cy="28" r="4.2" fill="currentColor"/><circle cx="35.5" cy="24.5" r="2.2" fill="#fff" stroke="none"/></svg></button>
+<button id="sunb" class="ic" aria-label="Show where the sun is hitting" title="Sun" aria-pressed="false"><svg viewBox="0 0 64 56" width="50" height="44" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M49.0 28.0L56.5 28.0M44.0 40.0L49.3 45.3M32.0 45.0L32.0 52.5M20.0 40.0L14.7 45.3M15.0 28.0L7.5 28.0M20.0 16.0L14.7 10.7M32.0 11.0L32.0 3.5M44.0 16.0L49.3 10.7"/><circle cx="32" cy="28" r="11" fill="#ffc629"/></svg></button>
 <button id="lay" class="ic" aria-label="Choose the map layer" title="Layers" aria-expanded="false" aria-controls="lmenu"><svg viewBox="0 0 64 56" width="50" height="44" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" aria-hidden="true"><path d="M32 29l25 11-25 11L7 40z" fill="#4d8a57cc"/><path d="M32 17l25 11-25 11L7 28z" fill="#e8b45acc"/><path d="M32 5l25 11-25 11L7 16z" fill="#ffffffd9"/></svg></button></div>
 <div id="vmenu" class="pop" role="group" aria-label="Views" hidden><button data-v="pass">Pass</button><button data-v="th">Trailhead</button><button data-v="butler">Butler</button><button data-v="all">Overview</button><button data-v="top">Top down</button></div>
 <div id="lmenu" class="pop" role="group" aria-label="Map layer" hidden><button data-b="topo" aria-pressed="true">Topography</button><button data-b="sat" aria-pressed="false">Satellite photo</button><p id="lmsg" role="status"></p><button id="shp">Sharpen a spot</button><button id="shpx" hidden>Add extra-sharp photo</button><p id="smsg" role="status"></p></div>
@@ -135,7 +137,7 @@ footer{grid-template-columns:minmax(0,1fr);padding:8px 12px;max-height:44vh}#leg
 <p><b>Sun.</b> Shows where direct sun lands for a date and time, always in Colorado time, including shadows from ridges. It assumes a clear sky and bare slopes: no clouds, trees, haze or light bouncing off snow. Only hills inside the map cast shadows, so near the edges, and most of all early and late in the day, some shade may be missing. "Sun so far" adds up the sun a slope has received since sunrise. One hour means as much as an hour of sun hitting it square on. It is not a snow temperature and does not predict wet slides: warm air, cloud and wind matter too, and shaded slopes can hold weak layers longer.</p>
 <p><b>Slope meter.</b> Uses the phone's tilt sensor, not the map, and works offline. Expect an error of a couple of degrees, more if you are not looking straight across the slope. From directly above or below you only get a rough average, which can hide steeper sections. Take readings from a spot that is not on or below the slope. The camera picture is not recorded or sent anywhere.</p>
 <p><b>In the field.</b> Treat this as a backup to a dedicated navigation app and a paper map. It does not know today's danger. Carry a beacon, shovel and probe with partners who know how to use them.</p>
-<p>Version <span id="ver">e822737243</span></p></details>
+<p>Version <span id="ver">0b8bc9d0e4</span></p></details>
 </footer></div>
 <div id="areas" role="dialog" aria-modal="true" aria-label="Areas" hidden>
 <div id="atop"><header><h2>Saved areas</h2><button id="aclose">Close</button></header><ul id="alist"></ul></div>
@@ -496,7 +498,9 @@ document.addEventListener('visibilitychange',()=>{if(!on)return;if(document.hidd
 let dn=null,multi=false;const cv=$('gl');
 cv.addEventListener('pointerdown',e=>{if(!e.isPrimary){multi=true;return}multi=false;dn=[e.clientX,e.clientY,performance.now()]});
 cv.addEventListener('pointerup',e=>{if(!Z||!dn||!e.isPrimary||multi||e.button)return;const m=Math.hypot(e.clientX-dn[0],e.clientY-dn[1]),t=performance.now()-dn[2];dn=null;if(m>8||t>600)return;const p=pick(e);if(!p)return;read(p);if(drawing){drawn.push(p.map(Math.round));setLine()}});
-$('modes').onclick=e=>{const b=e.target.closest('button');if(!b||!Z)return;const was=mode;mode=b.dataset.m;if((mode==='sun')!==(was==='sun')){sunMode(mode==='sun');route()}[...$('modes').children].forEach(x=>x.setAttribute('aria-pressed',x===b));legend();paint()};
+let preSun='ava';$('sunb').onclick=()=>{stopAim();popUp('');setMode(mode==='sun'?preSun:'sun')};
+$('modes').onclick=e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.m)};
+function setMode(m){if(!Z||!ctl)return;const was=mode;mode=m;if(was!=='sun')preSun=was;$('sunb').setAttribute('aria-pressed',mode==='sun');if((mode==='sun')!==(was==='sun')){sunMode(mode==='sun');route()}[...$('modes').children].forEach(x=>x.setAttribute('aria-pressed',x.dataset.m===m));legend();paint()}
 const pops=[['eye','vmenu'],['lay','lmenu']],popUp=id=>{for(const [b,m] of pops){const on=m===id&&$(m).hidden;$(m).hidden=!on;$(b).setAttribute('aria-expanded',on)}};
 $('eye').onclick=()=>{stopAim();popUp('vmenu')};$('lay').onclick=()=>{layerUi();xUi();popUp('lmenu');if($('lmenu').hidden)stopAim()};
 $('vmenu').onclick=e=>{const v=e.target.dataset.v;if(v&&ctl){follow=false;if(watch!==null)$('gps').textContent='Recenter';view(v);popUp('')}};
