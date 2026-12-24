@@ -108,7 +108,7 @@ footer{grid-template-columns:minmax(0,1fr);padding:8px 12px;max-height:44vh}#leg
 <button id="eye" class="ic" aria-label="Choose a view" title="Views" aria-expanded="false" aria-controls="vmenu"><svg viewBox="0 0 64 56" width="50" height="44" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" aria-hidden="true"><path d="M4 28C16 11 48 11 60 28 48 45 16 45 4 28z" fill="#ffffff80"/><circle cx="32" cy="28" r="10.5" fill="#2f7fc4"/><circle cx="32" cy="28" r="4.2" fill="currentColor"/><circle cx="35.5" cy="24.5" r="2.2" fill="#fff" stroke="none"/></svg></button>
 <button id="lay" class="ic" aria-label="Choose the map layer" title="Layers" aria-expanded="false" aria-controls="lmenu"><svg viewBox="0 0 64 56" width="50" height="44" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" aria-hidden="true"><path d="M32 29l25 11-25 11L7 40z" fill="#4d8a57cc"/><path d="M32 17l25 11-25 11L7 28z" fill="#e8b45acc"/><path d="M32 5l25 11-25 11L7 16z" fill="#ffffffd9"/></svg></button></div>
 <div id="vmenu" class="pop" role="group" aria-label="Views" hidden><button data-v="pass">Pass</button><button data-v="th">Trailhead</button><button data-v="butler">Butler</button><button data-v="all">Overview</button><button data-v="top">Top down</button></div>
-<div id="lmenu" class="pop" role="group" aria-label="Map layer" hidden><button data-b="topo" aria-pressed="true">Topography</button><button data-b="sat" aria-pressed="false">Satellite photo</button><p id="lmsg" role="status"></p><button id="shp">Sharpen a spot</button><p id="smsg" role="status"></p></div>
+<div id="lmenu" class="pop" role="group" aria-label="Map layer" hidden><button data-b="topo" aria-pressed="true">Topography</button><button data-b="sat" aria-pressed="false">Satellite photo</button><p id="lmsg" role="status"></p><button id="shp">Sharpen a spot</button><button id="shpx" hidden>Add extra-sharp photo</button><p id="smsg" role="status"></p></div>
 <div id="load"><b>Loading elevation data</b><span id="pct">Starting</span></div></div>
 <div id="bar"></div>
 <footer id="info">
@@ -127,7 +127,7 @@ footer{grid-template-columns:minmax(0,1fr);padding:8px 12px;max-height:44vh}#leg
 <p><b>Sharpened spots.</b> Finer USGS terrain and photos for a 1.5 mile square. The red and amber areas still come from the 10 m model, so small steep rolls you can now see may have no color. Tap one to read its slope from the finer data. Fine terrain can include small errors under dense trees.</p>
 <p><b>Slope meter.</b> Uses the phone's tilt sensor, not the map, and works offline. Expect an error of a couple of degrees, more if you are not looking straight across the slope. From directly above or below you only get a rough average, which can hide steeper sections. Take readings from a spot that is not on or below the slope. The camera picture is not recorded or sent anywhere.</p>
 <p><b>In the field.</b> Treat this as a backup to a dedicated navigation app and a paper map. It does not know today's danger. Carry a beacon, shovel and probe with partners who know how to use them.</p>
-<p>Version <span id="ver">aaab0ae091</span></p></details>
+<p>Version <span id="ver">b6358655ef</span></p></details>
 </footer></div>
 <div id="areas" role="dialog" aria-modal="true" aria-label="Areas" hidden>
 <div id="atop"><header><h2>Saved areas</h2><button id="aclose">Close</button></header><ul id="alist"></ul></div>
@@ -255,7 +255,7 @@ function shadeFine(){const c=document.createElement('canvas');c.width=c.height=F
  h.putImageData(q,0,0);return c}
 function dropSharp(){if(sharpMesh){scene.remove(sharpMesh.o);sharpMesh.o.geometry.dispose();sharpMesh.t.dispose();sharpMesh.o.material.dispose();sharpMesh.c.width=sharpMesh.shade.width=sharpMesh.tint.width=0;sharpMesh=null}if(sharp){if(sharp.url)URL.revokeObjectURL(sharp.url);sharp=null;sink();dirty=true}}
 async function showSharp(rec){dropSharp();const q=rec.z,z=new Float32Array(q.length);for(let i=0;i<z.length;i++)z[i]=rec.lo+q[i]*.03;let img=null,url=null;if(rec.buf){url=URL.createObjectURL(new Blob([rec.buf],{type:'image/jpeg'}));img=new Image();img.src=url;await img.decode()}
- sharp={x:rec.x,y:rec.y,z,img,url,fine:rec.fine};const n=FN/2,pos=new Float32Array(n*n*3),uv=new Float32Array(n*n*2),ix=new Uint32Array((n-1)*(n-1)*6);
+ sharp={id:rec.id,have:(rec.have||[]).length,x:rec.x,y:rec.y,z,img,url,fine:rec.fine};const n=FN/2,pos=new Float32Array(n*n*3),uv=new Float32Array(n*n*2),ix=new Uint32Array((n-1)*(n-1)*6);
  for(let j=0,p=0,u=0;j<n;j++)for(let i=0;i<n;i++){const a=i/(n-1),b=j/(n-1),x=sharp.x+a*FL,y=sharp.y+b*FL;pos[p++]=x-cx;pos[p++]=sharpAt(x,y)+.6;pos[p++]=y-cz;uv[u++]=a;uv[u++]=1-b}
  let m=0;for(let j=0;j<n-1;j++)for(let i=0;i<n-1;i++){const a=j*n+i;ix.set([a,a+n,a+1,a+1,a+n,a+n+1],m);m+=6}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setIndex(new THREE.BufferAttribute(ix,1));
@@ -275,14 +275,21 @@ async function getSharp(tell){const [x,y]=aimBox(),z=LON0===-111?26912:26913,ex=
  let lo=1e9;for(const q of t.a){if(!(q>900&&q<4500))throw Error('Fine terrain has gaps here');if(q<lo)lo=q}
  // real laser data differs from the 10 m grid in small ways everywhere; stretched 10 m data does not
  let d=0,n=0;for(let j=20;j<FN-20;j+=7)for(let i=20;i<FN-20;i+=7){const k=j*FN+i,q=t.a[k]-(t.a[k-2]+t.a[k+2]+t.a[k-2*FN]+t.a[k+2*FN])/4;d+=q*q;n++}const fine=Math.sqrt(d/n)>.08;
- const rec={id:sharpKey(x,y),x,y,lo,fine,z:Uint16Array.from(t.a,q=>Math.round((q-lo)/.03)),buf:null};let miss=0;
- const cv=document.createElement('canvas');cv.width=cv.height=PN;const g=cv.getContext('2d'),B=4,S=PN/B,jobs=[];for(let j=0;j<B;j++)for(let i=0;i<B;i++)jobs.push([i,j]);let done=0;tell('Downloading the sharp photo, 0 of 16. This can take a few minutes. Keep the app open.');
- const one=async([i,j])=>{const m=FL/B,bx=[ex+i*m,ny-(j+1)*m,ex+(i+1)*m,ny-j*m].join(),u='https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPPlus/ImageServer/exportImage?'+new URLSearchParams({bbox:bx,bboxSR:z,imageSR:z,size:S+','+S,format:'jpg',f:'image'});
-  for(let k=0;k<3;k++)try{const b=await(await wait(u,{},100000)).blob();if(!/^image/.test(b.type))throw 0;const w=URL.createObjectURL(b),im=new Image();im.src=w;await im.decode();g.drawImage(im,i*S,j*S,S,S);URL.revokeObjectURL(w);tell(`Downloading the sharp photo, ${++done} of 16. This can take a few minutes. Keep the app open.`);return}catch(e){}miss++};
- {const run=async()=>{while(jobs.length&&!miss)await one(jobs.shift())};await Promise.all([run(),run(),run(),run()])}
- if(!miss){const jpg=await new Promise(ok=>cv.toBlob(ok,'image/jpeg',.86));if(jpg)rec.buf=await jpg.arrayBuffer();else miss=1}cv.width=cv.height=0;
- if(!fine&&miss)throw Error('USGS has no finer terrain here, and the sharp photo did not download');
+ const rec={id:sharpKey(x,y),x,y,lo,fine,z:Uint16Array.from(t.a,q=>Math.round((q-lo)/.03)),buf:null,have:[]};let miss=0;
+ // photo first from the dependable tile server (about 6 ft per dot); finer pieces are added afterwards by fillSharp
+ try{rec.buf=await makePhoto({W:FL/C,H:FL/C,X0:ex,Y0:ny,LON0,la:latlon(x+FL/2,y+FL/2)[0]},p=>tell(`Downloading the photo, ${p}%. Keep the app open.`),PN,false)}catch(e){miss=1}
+ if(!fine&&miss)throw Error('USGS has no finer terrain here, and the photo did not download');
  await dbDo('data','readwrite',s=>s.put(rec));await listSharp();return {rec,miss,fine}}
+// adds 2.5 ft photo pieces one at a time. That server is slow and often busy, so finished pieces are kept and it can be resumed
+const PB=4;async function fillSharp(id,tell){const rec=await dbDo('data','readonly',s=>s.get(id));if(!rec)return 0;rec.have=rec.have||[];const cv=document.createElement('canvas');cv.width=cv.height=PN;const g=cv.getContext('2d'),S=PN/PB,m=FL/PB,w=LON0===-111?26912:26913,ex=X0+rec.x,ny=Y0-rec.y;
+ if(rec.buf){const u=URL.createObjectURL(new Blob([rec.buf],{type:'image/jpeg'})),im=new Image();im.src=u;await im.decode();g.drawImage(im,0,0,PN,PN);URL.revokeObjectURL(u)}
+ let fails=0,fresh=0;const keep=async()=>{if(!fresh)return;const b=await new Promise(ok=>cv.toBlob(ok,'image/jpeg',.88));if(!b)return;rec.buf=await b.arrayBuffer();await dbDo('data','readwrite',s=>s.put(rec));fresh=0;if(sharp&&sharp.id===id){const u=URL.createObjectURL(new Blob([rec.buf],{type:'image/jpeg'})),im=new Image();im.src=u;await im.decode();if(sharp&&sharp.id===id){if(sharp.url)URL.revokeObjectURL(sharp.url);sharp.img=im;sharp.url=u;sharp.have=rec.have.length;paintSharp()}}};
+ // middle pieces first
+ const jobs=[];for(let j=0;j<PB;j++)for(let i=0;i<PB;i++){const n=j*PB+i;if(!rec.have.includes(n))jobs.push([n,i,j,Math.hypot(i-1.5,j-1.5)])}jobs.sort((a,b)=>a[3]-b[3]);
+ while(jobs.length&&fails<5&&navigator.onLine){const [n,i,j]=jobs[0];tell(`Adding extra-sharp photo pieces, ${rec.have.length} of ${PB*PB}. The spot already works, so you can close this menu.`);
+  try{const b=await(await wait('https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPPlus/ImageServer/exportImage?'+new URLSearchParams({bbox:[ex+i*m,ny-(j+1)*m,ex+(i+1)*m,ny-j*m].join(),bboxSR:w,imageSR:w,size:S+','+S,format:'jpg',f:'image'}),{},60000)).blob();if(!/^image/.test(b.type))throw 0;const u=URL.createObjectURL(b),im=new Image();im.src=u;await im.decode();g.drawImage(im,i*S,j*S,S,S);URL.revokeObjectURL(u);rec.have.push(n);fresh++;fails=0;jobs.shift();if(fresh>=2)await keep()}
+  catch(e){fails++;await new Promise(q=>setTimeout(q,Math.min(12000,2500*fails)))}}
+ await keep();cv.width=cv.height=0;return rec.have.length}
 
 // ---- Scene. x east, y up, z south, in metres
 let ren,cam,ctl,scene,Rmin;
@@ -433,15 +440,18 @@ cv.addEventListener('pointerdown',e=>{if(!e.isPrimary){multi=true;return}multi=f
 cv.addEventListener('pointerup',e=>{if(!Z||!dn||!e.isPrimary||multi||e.button)return;const m=Math.hypot(e.clientX-dn[0],e.clientY-dn[1]),t=performance.now()-dn[2];dn=null;if(m>8||t>600)return;const p=pick(e);if(!p)return;read(p);if(drawing){drawn.push(p.map(Math.round));setLine()}});
 $('modes').onclick=e=>{const b=e.target.closest('button');if(!b||!Z)return;mode=b.dataset.m;[...$('modes').children].forEach(x=>x.setAttribute('aria-pressed',x===b));legend();paint()};
 const pops=[['eye','vmenu'],['lay','lmenu']],popUp=id=>{for(const [b,m] of pops){const on=m===id&&$(m).hidden;$(m).hidden=!on;$(b).setAttribute('aria-expanded',on)}};
-$('eye').onclick=()=>{stopAim();popUp('vmenu')};$('lay').onclick=()=>{layerUi();popUp('lmenu');if($('lmenu').hidden)stopAim()};
+$('eye').onclick=()=>{stopAim();popUp('vmenu')};$('lay').onclick=()=>{layerUi();xUi();popUp('lmenu');if($('lmenu').hidden)stopAim()};
 $('vmenu').onclick=e=>{const v=e.target.dataset.v;if(v&&ctl){follow=false;if(watch!==null)$('gps').textContent='Recenter';view(v);popUp('')}};
 let sharpBusy=false;const smsg=(t,bad)=>{$('smsg').textContent=t;$('smsg').style.color=bad?'#a81d13':''};
 const stopAim=()=>{if(aim&&!sharpBusy){drawAim(false);$('shp').textContent='Sharpen a spot';smsg('')}};
-$('shp').onclick=async()=>{if(!Z||!ctl||sharpBusy)return;if(!aim){const d=cam.position.clone().sub(ctl.target),far=3000*Math.max(1,1.05/cam.aspect);if(d.length()<far){cam.position.copy(ctl.target).add(d.setLength(far));ctl.update()}drawAim(true);$('shp').textContent='Download this square';return smsg('Move the map to put the blue square where you want it, then tap Download. It is 1.5 miles wide and uses about 10 MB. The red and amber areas stay the same.')}
+let filling=false;const xUi=()=>{$('shpx').hidden=filling||!sharp||!sharp.img||sharp.have>=PB*PB};
+async function fillUi(id){if(filling||!id)return;filling=true;xUi();let n=0;try{n=await fillSharp(id,t=>{if(!aim&&!sharpBusy)smsg(t)})}catch(e){}filling=false;xUi();if(!aim&&!sharpBusy)smsg(n>=PB*PB?'All extra-sharp photo pieces are saved for offline.':`${n} of ${PB*PB} extra-sharp photo pieces saved. The USGS photo server is not answering, so try the rest later.`)}
+$('shpx').onclick=()=>{if(!navigator.onLine)return smsg('Connect to the internet to add extra detail.',1);if(sharp)fillUi(sharp.id)};
+$('shp').onclick=async()=>{let more='';if(!Z||!ctl||sharpBusy)return;if(!aim){const d=cam.position.clone().sub(ctl.target),far=3000*Math.max(1,1.05/cam.aspect);if(d.length()<far){cam.position.copy(ctl.target).add(d.setLength(far));ctl.update()}drawAim(true);$('shp').textContent='Download this square';return smsg('Move the map to put the blue square where you want it, then tap Download. It is 1.5 miles wide and uses about 10 MB. The red and amber areas stay the same.')}
  if(!navigator.onLine)return smsg('Connect to the internet to sharpen a spot.',1);sharpBusy=true;$('shp').disabled=true;let end='';let lock=null;try{lock=await navigator.wakeLock.request('screen')}catch(e){}
- try{const {rec,miss,fine}=await getSharp(smsg);loadingSharp=true;try{await showSharp(rec)}finally{loadingSharp=false}end=miss?'Sharp terrain saved for offline. The photo did not download: try this spot again later.':fine?'Sharpened and saved for offline.':'Sharp photo saved. USGS has no finer terrain here.'}
+ try{const {rec,miss,fine}=await getSharp(smsg);loadingSharp=true;try{await showSharp(rec)}finally{loadingSharp=false}end=(miss?'Sharp terrain saved for offline. The photo did not download: try this spot again later.':fine?'Sharpened and saved for offline.':'Photo saved. USGS has no finer terrain here.');if(!miss)more=rec.id}
  catch(e){end='!Not saved. '+(e.name==='AbortError'||e.name==='TypeError'?'The USGS server did not answer. Try again later.':e.message+'.')}
- try{lock&&lock.release()}catch(e){}sharpBusy=false;$('shp').disabled=false;stopAim();smsg(end.replace(/^!/,''),end[0]==='!')};
+ try{lock&&lock.release()}catch(e){}sharpBusy=false;$('shp').disabled=false;stopAim();smsg(end.replace(/^!/,''),end[0]==='!');if(more)fillUi(more)};
 $('gl').addEventListener('pointerdown',()=>{if(!aim)popUp('')},true);addEventListener('keydown',e=>{if(e.key==='Escape')popUp('')});
 $('lmenu').onclick=e=>{const b=e.target.dataset.b;if(b&&Z&&ctl)setBase(b)};
 $('draw').onclick=()=>{if(!Z)return;drawing=!drawing;route()};$('undo').onclick=()=>{drawn.pop();setLine()};
@@ -477,7 +487,7 @@ async function lines(a){const W=a.W,H=a.H,inB=(x,y)=>x>=C/2&&y>=C/2&&x<=(W-.5)*C
  pl.sort((p,q)=>q[3]-p[3]||q[4]-p[4]);a.places=pl.slice(0,Math.min(90,Math.round(24*Math.max(1,W*H/988344)))).map(p=>p.slice(0,4));return !bad}
 // USGS aerial photo tiles are Web Mercator: each is placed on this area's grid and the result is kept as one JPEG
 const photoId=()=>(AREA?AREA.id:'jones')+'-photo';
-async function makePhoto(a,tell){const k=4096/Math.max(a.W,a.H),cv=document.createElement('canvas');cv.width=Math.round(a.W*k);cv.height=Math.round(a.H*k);const g=cv.getContext('2d'),la0=a.la,res=C/k;
+async function makePhoto(a,tell,size=4096,keep=true){const k=size/Math.max(a.W,a.H),cv=document.createElement('canvas');cv.width=Math.round(a.W*k);cv.height=Math.round(a.H*k);const g=cv.getContext('2d'),la0=a.la,res=C/k;
  let z=16;while(z>12&&156543.034*Math.cos(la0*Math.PI/180)/2**(z-1)<=res*1.15)z--;
  const ll=(x,y)=>{const o=[X0,Y0,LON0];X0=a.X0;Y0=a.Y0;LON0=a.LON0;const r=latlon(x,y);[X0,Y0,LON0]=o;return r},cor=[[0,0],[a.W*C,0],[0,a.H*C],[a.W*C,a.H*C]].map(p=>px(...ll(...p),z)),mm=(i,f)=>Math.floor(Math[f](...cor.map(p=>p[i]))/256),x0=mm(0,'min'),x1=mm(0,'max'),y0=mm(1,'min'),y1=mm(1,'max'),jobs=[];
  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)jobs.push([x,y]);const tot=jobs.length;let done=0;
@@ -485,7 +495,7 @@ async function makePhoto(a,tell){const k=4096/Math.max(a.W,a.H),cv=document.crea
  const one=async([x,y])=>{let b;for(let t=0;;t++)try{b=await(await wait(`https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/${z}/${y}/${x}`,{},25000)).blob();if(!/^image/.test(b.type))throw Error('No photo here');break}catch(e){if(t>2)throw e;await new Promise(q=>setTimeout(q,800*(t+1)))}
   const u=URL.createObjectURL(b),m=new Image();m.src=u;await m.decode();const p=at2(x,y),q=at2(x+1,y),r=at2(x,y+1);g.setTransform((q[0]-p[0])/256,(q[1]-p[1])/256,(r[0]-p[0])/256,(r[1]-p[1])/256,p[0],p[1]);g.drawImage(m,-.4,-.4,256.8,256.8);URL.revokeObjectURL(u);if(++done%10===0||done===tot)tell(Math.round(done/tot*100))};
  const run=async()=>{while(jobs.length)await one(jobs.shift())};try{await Promise.all([1,2,3,4,5,6].map(run))}catch(e){jobs.length=0;cv.width=cv.height=0;throw e}
- const jpg=await new Promise((ok,no)=>cv.toBlob(b=>b?ok(b):no(Error('Not enough memory for the photo')),'image/jpeg',.86));cv.width=cv.height=0;const buf=await jpg.arrayBuffer();
+ const jpg=await new Promise((ok,no)=>cv.toBlob(b=>b?ok(b):no(Error('Not enough memory for the photo')),'image/jpeg',.86));cv.width=cv.height=0;const buf=await jpg.arrayBuffer();if(!keep)return buf;
  await dbDo('data','readwrite',s=>s.put({id:a.id+'-photo',buf,res}));return buf.byteLength}
 async function loadPhoto(){const p=await dbDo('data','readonly',s=>s.get(photoId())).catch(()=>null);if(!p)return null;const m=new Image();m.src=URL.createObjectURL(new Blob([p.buf],{type:'image/jpeg'}));await m.decode();m.res=p.res;return m}
 let getting=false;const here=()=>AREA?{id:AREA.id,W,H,X0,Y0,LON0,la:AREA.la}:{id:'jones',W,H,X0,Y0,LON0,la:39.775};
