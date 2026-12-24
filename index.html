@@ -20,7 +20,7 @@ a{color:var(--go)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 #app{position:relative;height:100vh;height:100dvh;--top:150px;--bot:200px}
 /* the map fills the screen; everything else floats over it in see-through bubbles */
-#app>header,#app>footer{position:absolute;z-index:5;left:calc(8px + env(safe-area-inset-left));right:calc(8px + env(safe-area-inset-right));background:#ffffffb8;-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);border:1px solid #ffffffb0;border-radius:18px;box-shadow:0 2px 14px #14273a33;--mute:#2b3f52}
+#app>header,#app>footer{position:absolute;z-index:5;left:calc(8px + env(safe-area-inset-left));right:calc(8px + env(safe-area-inset-right));background:#ffffffd1;border:1px solid #ffffffb0;border-radius:18px;box-shadow:0 2px 14px #14273a33;--mute:#2b3f52}
 #app>header{top:calc(8px + env(safe-area-inset-top))}#app>footer{bottom:calc(8px + max(0px,env(safe-area-inset-bottom) - 10px))}
 #app>header button:not([aria-pressed=true]):not(#off),#app>footer button:not([aria-pressed=true]){background:#ffffffa6;border-color:#14273a2e}
 #bar{position:absolute;z-index:4;left:0;right:0;top:0;height:env(safe-area-inset-top);background:#14273a80;pointer-events:none}
@@ -50,7 +50,7 @@ h1{overflow-wrap:anywhere;font-size:24px;line-height:1.05;margin:0;font-weight:7
 .pop{position:absolute;z-index:6;right:calc(62px + env(safe-area-inset-right));top:calc(var(--top) + 8px);width:190px;display:grid;gap:6px;background:#ffffffe6;border-radius:14px;padding:8px;box-shadow:0 2px 12px #14273a40}.pop[hidden]{display:none}.pop p{margin:0;font-size:14px;line-height:1.3}.pop p:empty{display:none}
 #vmenu{grid-template-columns:1fr 1fr}
 #gps{position:absolute;z-index:3;left:calc(12px + env(safe-area-inset-left));bottom:calc(var(--bot) + 10px);border-radius:14px}
-#legend{position:absolute;z-index:3;left:calc(12px + env(safe-area-inset-left));top:calc(var(--top) + 10px);background:#ffffffb8;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);border-radius:12px;padding:6px 10px;font-size:14px;max-width:min(235px,60vw);--mute:#2b3f52;pointer-events:none}
+#legend{position:absolute;z-index:3;left:calc(12px + env(safe-area-inset-left));top:calc(var(--top) + 10px);background:#ffffffd1;border-radius:12px;padding:6px 10px;font-size:14px;max-width:min(235px,60vw);--mute:#2b3f52;pointer-events:none}
 #legend div{display:flex;gap:8px;align-items:center;padding:1px 0}
 #legend i{flex:none;width:16px;height:16px;border-radius:3px;border:1px solid #0003}
 #legend p{margin:5px 0 0;font-size:13px;color:var(--mute)}
@@ -125,7 +125,7 @@ footer{grid-template-columns:minmax(0,1fr);padding:8px 12px;max-height:44vh}#leg
 <p><b>CAIC rating.</b> The danger rating comes from the Colorado Avalanche Information Center through avalanche.org. It is the highest rating for the zone over the forecast period, and it does not change the map colors. AvyDar removes it when it expires. It does not cover which slope directions or elevations are worst: read the full forecast for that.</p>
 <p><b>Slope meter.</b> Uses the phone's tilt sensor, not the map, and works offline. Expect an error of a couple of degrees, more if you are not looking straight across the slope. From directly above or below you only get a rough average, which can hide steeper sections. Take readings from a spot that is not on or below the slope. The camera picture is not recorded or sent anywhere.</p>
 <p><b>In the field.</b> Treat this as a backup to a dedicated navigation app and a paper map. It does not know today's danger. Carry a beacon, shovel and probe with partners who know how to use them.</p>
-<p>Version <span id="ver">0ace46b2d8</span></p></details>
+<p>Version <span id="ver">02bec91364</span></p></details>
 </footer></div>
 <div id="areas" role="dialog" aria-modal="true" aria-label="Areas" hidden>
 <div id="atop"><header><h2>Saved areas</h2><button id="aclose">Close</button></header><ul id="alist"></ul></div>
@@ -217,12 +217,12 @@ function overlay(){if(sat){tx.drawImage(photo,0,0,TW,TH);if(mode!=='plain')tx.dr
 let ren,cam,ctl,scene,Rmin;
 function build(){
  ren=new THREE.WebGLRenderer({canvas:$('gl'),antialias:true});ren.setPixelRatio(Math.min(2,devicePixelRatio||1));ren.setClearColor('#b9d3e6');
- scene=new THREE.Scene();scene.fog=new THREE.Fog('#b9d3e6',9000*R,26000*R);cam=new THREE.PerspectiveCamera(45,1,20,40000*R);
+ scene=new THREE.Scene();cam=new THREE.PerspectiveCamera(45,1,20,40000*R);
  const S=Math.ceil(Math.max(W,H)/650),nx=Math.floor((W-1)/S)+1,ny=Math.floor((H-1)/S)+1,pos=new Float32Array(nx*ny*3),uv=new Float32Array(nx*ny*2),ix=new Uint32Array((nx-1)*(ny-1)*6);
  for(let j=0,p=0,u=0;j<ny;j++)for(let i=0;i<nx;i++){const X=i*S,Y=j*S;pos[p++]=(X+.5)*C-cx;pos[p++]=Z[Y*W+X];pos[p++]=(Y+.5)*C-cz;uv[u++]=(X+.5)/W;uv[u++]=1-(Y+.5)/H}
  let n=0;for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){const a=j*nx+i;ix.set([a,a+nx,a+1,a+1,a+nx,a+nx+1],n);n+=6}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setIndex(new THREE.BufferAttribute(ix,1));
- tex=new THREE.CanvasTexture(tc);tex.anisotropy=Math.min(8,ren.capabilities.getMaxAnisotropy());
+ tex=new THREE.CanvasTexture(tc);tex.anisotropy=ren.capabilities.getMaxAnisotropy();
  scene.add(new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:tex})));
  // cut sides
  Rmin=1e9;for(const q of Z)if(q<Rmin)Rmin=q;Rmin-=140;const sp=[],si=[],ring=[];for(let i=0;i<nx;i++)ring.push(i);for(let j=1;j<ny;j++)ring.push(j*nx+nx-1);for(let i=nx-2;i>=0;i--)ring.push((ny-1)*nx+i);for(let j=ny-2;j>=0;j--)ring.push(j*nx);
