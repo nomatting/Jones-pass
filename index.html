@@ -36,8 +36,11 @@ h1{overflow-wrap:anywhere;font-size:24px;line-height:1.05;margin:0;font-weight:7
 #off{font-size:14px;color:var(--mute);margin-left:auto;border:0;background:none;padding:0;opacity:1}#off.ok{color:#176b37}#off:not(:disabled){background:var(--go);color:#fff;padding:0 12px}
 #gps{background:var(--go);color:#fff;border-color:var(--go)}#gps[aria-pressed=true]{background:#1273ff}
 #load{position:absolute;inset:0;display:grid;place-content:center;text-align:center;background:var(--sky);font-size:18px;padding:20px}
-.views{position:absolute;right:10px;top:10px;display:grid;gap:6px}
-#mpro{position:absolute;right:10px;bottom:12px;width:68px;height:60px;padding:0;display:grid;place-items:center;background:#ffffff59;border:1px solid #ffffffb3;border-radius:12px}#mpro:active{background:#ffffffb3}
+.tools{position:absolute;right:10px;top:10px;display:grid;gap:8px}
+.ic{width:68px;height:60px;padding:0;display:grid;place-items:center;background:#ffffff59;border:1px solid #ffffffb3;border-radius:12px}.ic:active,.ic[aria-expanded=true]{background:#ffffffd9}
+.pop{position:absolute;right:88px;top:10px;width:190px;display:grid;gap:6px;background:#fffffff2;border-radius:12px;padding:8px;box-shadow:0 2px 12px #14273a40}.pop[hidden]{display:none}.pop p{margin:0;font-size:14px;line-height:1.3}.pop p:empty{display:none}
+#vmenu{grid-template-columns:1fr 1fr}#lmenu{top:78px}
+#gps{position:absolute;left:10px;bottom:10px}
 #legend{position:absolute;left:10px;top:10px;background:#fffffff0;border-radius:8px;padding:8px 10px;font-size:14px;max-width:min(235px,60vw)}
 #legend div{display:flex;gap:8px;align-items:center;padding:1px 0}
 #legend i{flex:none;width:16px;height:16px;border-radius:3px;border:1px solid #0003}
@@ -75,18 +78,22 @@ details p{margin:4px 0 8px;max-width:75ch}
 #ang{flex:none;min-width:104px;font-size:64px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums}
 #mrow{display:flex;gap:14px;align-items:center;min-height:68px}#mtx{font-size:16px;line-height:1.3}
 @media(max-width:700px){header{padding:8px 12px;gap:8px}h1{font-size:20px}.warn{flex-basis:calc(100% + 24px);margin:0 -12px -8px;padding:6px 12px;font-size:14px}
-footer{grid-template-columns:minmax(0,1fr);padding:8px 12px;max-height:44vh}#legend{font-size:13px;padding:6px 8px}#prof{height:40px}.big{font-size:19px}.views{left:0;right:0;top:auto;bottom:8px;display:flex;overflow-x:auto;padding:0 8px}.views button{flex:none;padding:0 11px}#modes button{padding:0 9px;font-size:14px}.tabs{gap:4px}footer{max-height:38vh}footer .row{margin-top:6px;flex-wrap:nowrap}footer .row button{padding:0 9px;font-size:14px}#legend p{display:none}#mpro{bottom:auto;top:10px}}
+footer{grid-template-columns:minmax(0,1fr);padding:8px 12px;max-height:44vh}#legend{font-size:13px;padding:6px 8px}#prof{height:40px}.big{font-size:19px}#modes button{padding:0 9px;font-size:14px}.tabs{gap:4px}footer{max-height:38vh}footer .row{margin-top:6px;flex-wrap:nowrap}footer .row button{padding:0 9px;font-size:14px}#legend p{display:none}}
 </style></head><body>
 <div id="app">
 <header><h1 id="aname">Jones Pass</h1><button id="aopen">Areas</button><button id="off" disabled>Saving for offline</button>
 <div class="tabs" id="modes" role="group" aria-label="Shading">
-<button data-m="ava" aria-pressed="true">Avalanche</button><button data-m="slope" aria-pressed="false">Slope angle</button><button data-m="aspect" aria-pressed="false">Aspect</button><button data-m="plain" aria-pressed="false">Terrain</button></div>
+<button data-m="ava" aria-pressed="true">Avalanche</button><button data-m="slope" aria-pressed="false">Slope angle</button><button data-m="aspect" aria-pressed="false">Aspect</button><button data-m="plain" aria-pressed="false">Plain</button></div>
 <div class="warn">Planning aid. No shading does not mean safe. <a href="https://avalanche.state.co.us" target="_blank" rel="noopener">Read today's CAIC forecast</a></div>
 </header>
 <div id="stage"><canvas id="gl" aria-label="3D terrain. Drag to rotate, pinch or scroll to zoom, two fingers or right drag to move, tap to read a point."></canvas><div id="labels"></div>
 <div id="legend"></div>
-<button id="mpro" aria-label="Open the camera slope meter" title="Slope meter"><svg viewBox="0 0 64 56" width="52" height="46" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 42a27 27 0 0 1 54 0v5H5z" fill="#ffffff66"/><path d="M20 42a12 12 0 0 1 24 0z"/><path d="M59.0 42.0L52.0 42.0M58.1 35.0L54.2 36.0M55.4 28.5L51.9 30.5M51.1 22.9L46.1 27.9M45.5 18.6L43.5 22.1M39.0 15.9L38.0 19.8M32.0 15.0L32.0 22.0M25.0 15.9L26.0 19.8M18.5 18.6L20.5 22.1M12.9 22.9L17.9 27.9M8.6 28.5L12.1 30.5M5.9 35.0L9.8 36.0M5.0 42.0L12.0 42.0" stroke-width="1.8"/><path d="M32 42L55.6 23.5" stroke="#c92a1e" stroke-width="3.4"/></svg></button>
-<div class="views" role="group" aria-label="View"><button id="gps" aria-pressed="false">Find me</button><button id="mopen">Slope meter</button><button data-v="pass">Pass</button><button data-v="th">Trailhead</button><button data-v="butler">Butler</button><button data-v="all">Overview</button><button data-v="top">Top down</button></div>
+<button id="gps" aria-pressed="false">Find me</button>
+<div class="tools"><button id="mpro" class="ic" aria-label="Open the camera slope meter" title="Slope meter"><svg viewBox="0 0 64 56" width="52" height="46" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 42a27 27 0 0 1 54 0v5H5z" fill="#ffffff66"/><path d="M20 42a12 12 0 0 1 24 0z"/><path d="M59.0 42.0L52.0 42.0M58.1 35.0L54.2 36.0M55.4 28.5L51.9 30.5M51.1 22.9L46.1 27.9M45.5 18.6L43.5 22.1M39.0 15.9L38.0 19.8M32.0 15.0L32.0 22.0M25.0 15.9L26.0 19.8M18.5 18.6L20.5 22.1M12.9 22.9L17.9 27.9M8.6 28.5L12.1 30.5M5.9 35.0L9.8 36.0M5.0 42.0L12.0 42.0" stroke-width="1.8"/><path d="M32 42L55.6 23.5" stroke="#c92a1e" stroke-width="3.4"/></svg></button>
+<button id="eye" class="ic" aria-label="Choose a view" title="Views" aria-expanded="false" aria-controls="vmenu"><svg viewBox="0 0 64 56" width="50" height="44" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" aria-hidden="true"><path d="M4 28C16 11 48 11 60 28 48 45 16 45 4 28z" fill="#ffffff80"/><circle cx="32" cy="28" r="10.5" fill="#2f7fc4"/><circle cx="32" cy="28" r="4.2" fill="currentColor"/><circle cx="35.5" cy="24.5" r="2.2" fill="#fff" stroke="none"/></svg></button>
+<button id="lay" class="ic" aria-label="Choose the map layer" title="Layers" aria-expanded="false" aria-controls="lmenu"><svg viewBox="0 0 64 56" width="50" height="44" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" aria-hidden="true"><path d="M32 29l25 11-25 11L7 40z" fill="#4d8a57cc"/><path d="M32 17l25 11-25 11L7 28z" fill="#e8b45acc"/><path d="M32 5l25 11-25 11L7 16z" fill="#ffffffd9"/></svg></button></div>
+<div id="vmenu" class="pop" role="group" aria-label="Views" hidden><button data-v="pass">Pass</button><button data-v="th">Trailhead</button><button data-v="butler">Butler</button><button data-v="all">Overview</button><button data-v="top">Top down</button></div>
+<div id="lmenu" class="pop" role="group" aria-label="Map layer" hidden><button data-b="topo" aria-pressed="true">Topography</button><button data-b="sat" aria-pressed="false">Satellite photo</button><p id="lmsg" role="status"></p></div>
 <div id="load"><b>Loading elevation data</b><span id="pct">Starting</span></div></div>
 <footer>
 <section aria-live="polite"><h2 id="pt">Tap the terrain to read a point</h2><div class="big" id="pv"></div><p class="sub" id="ps">Drag to rotate, pinch to zoom, two fingers to move.</p></section>
@@ -99,9 +106,10 @@ footer{grid-template-columns:minmax(0,1fr);padding:8px 12px;max-height:44vh}#leg
 <p><b>Possible runout (amber).</b> Ground a slide could reach moving downhill from a red area, stopping where the line back to the start flattens to 22°. This is an estimate, not an observed avalanche path, and it has not been checked against CAIC accident records or an ATES map. Very large slides can run farther.</p>
 <p><b>Not included.</b> Snowpack, wind loading, cornices, forest cover, slides climbing the opposite side of a valley, small gullies, cliffs under 10 m, and slopes beyond the edge of the map. Near the map edges, amber areas may be missing.</p>
 <p><b>GPS.</b> Your dot comes from the phone and can be tens of metres off, more under trees or cliffs. The blue ring is the phone's own error estimate. The reading reports the most serious shading anywhere inside that ring. The app does not track you when the screen is off, and has no compass.</p>
+<p><b>Satellite photo.</b> USGS and USDA aerial photos, usually taken in summer and sometimes years old. Use them to see where forest, gaps and open slopes are. Small areas are sharper than large ones. Trees do not make a slope safe: avalanches run through open forest, and scattered trees or gaps can be a sign of past slides.</p>
 <p><b>Slope meter.</b> Uses the phone's tilt sensor, not the map, and works offline. Expect an error of a couple of degrees, more if you are not looking straight across the slope. From directly above or below you only get a rough average, which can hide steeper sections. Take readings from a spot that is not on or below the slope. The camera picture is not recorded or sent anywhere.</p>
 <p><b>In the field.</b> Treat this as a backup to a dedicated navigation app and a paper map. It does not know today's danger. Carry a beacon, shovel and probe with partners who know how to use them.</p>
-<p>Version <span id="ver">8d16e850ca</span></p></details>
+<p>Version <span id="ver">f6caef1e52</span></p></details>
 </footer></div>
 <div id="areas" role="dialog" aria-modal="true" aria-label="Areas" hidden>
 <div id="atop"><header><h2>Saved areas</h2><button id="aclose">Close</button></header><ul id="alist"></ul></div>
@@ -164,8 +172,14 @@ function legend(){const r=(c,t)=>`<div><i style="background:${c}"></i>${t}</div>
 
 // ---- Texture: hillshade, shading layer, contours and lines, draped on the mesh
 const tc=document.createElement('canvas'),tx=tc.getContext('2d');let T=2,TW,TH,R=1,cx,cz,tex,base;
-function setup(){T=Math.min(2,3072/Math.max(W,H));TW=Math.round(W*T);TH=Math.round(H*T);tc.width=TW;tc.height=TH;cx=W*C/2;cz=H*C/2;R=Math.max(1,Math.max(W,H)/1113);V.all=[cx,cz,1000*R,7600*R,9800*R];if(AREA)V.top=[cx,cz,0,8200*R,10]}
-function paint(){
+let sat=false,photo=null;const tintC=document.createElement('canvas');
+function sizeTex(){T=sat?4096/Math.max(W,H):Math.min(2,3072/Math.max(W,H));TW=Math.round(W*T);TH=Math.round(H*T);base=null;tc.width=TW;tc.height=TH;if(tex)tex.dispose()}
+function setup(){sizeTex();cx=W*C/2;cz=H*C/2;R=Math.max(1,Math.max(W,H)/1113);V.all=[cx,cz,1000*R,7600*R,9800*R];if(AREA)V.top=[cx,cz,0,8200*R,10]}
+// photo view: the shading becomes a see-through sheet over the photo
+function tintSheet(){if(mode==='plain'){tintC.width=tintC.height=1;return}tintC.width=W;tintC.height=H;const g=tintC.getContext('2d'),im=g.createImageData(W,H),d=im.data;for(let k=0;k<W*H;k++){const t=tint(k);if(t){const e=k*4;d[e]=t[0][0];d[e+1]=t[0][1];d[e+2]=t[0][2];d[e+3]=t[1]*165}}g.putImageData(im,0,0)}
+function lines2(){const st=(p,c,w,dash)=>{tx.beginPath();p.forEach((q,i)=>tx[i?'lineTo':'moveTo'](q[0]/C*T,q[1]/C*T));tx.lineJoin=tx.lineCap='round';tx.setLineDash(dash||[]);tx.strokeStyle=c;tx.lineWidth=w*Math.max(.5,T/2);tx.stroke()};
+ TRAILS.forEach(p=>{st(p,'#fff',5);st(p,'#23313f',2.6,[8*T/2,6*T/2])});ROADS.forEach(p=>{st(p,'#fff',6);st(p,'#14273a',3)});if(ROAD){st(ROAD,'#fff',8);st(ROAD,'#14273a',4.5)}}
+function paint(){if(sat){tintSheet();return overlay()}
  const im=tx.createImageData(TW,TH),d=im.data;
  for(let y=0;y<TH;y++)for(let x=0;x<TW;x++){const k=Math.min(H-1,y/T|0)*W+Math.min(W-1,x/T|0),s=SL[k]/100*Math.PI/180,a=(AS[k]/100-315)*Math.PI/180;
   const l=Math.max(0,.707*Math.cos(s)+.707*Math.sin(s)*Math.cos(a)),v=95+165*l,t=tint(k);let r=v*.97,g=v*.99,b=v*1.03;
@@ -177,10 +191,9 @@ function paint(){
   if(pv)for(let x=1;x<TW;x++){const a=Math.floor(row[x]/CF),b=Math.floor(row[x-1]/CF),c=Math.floor(pv[x]/CF);
    if(a!==b||a!==c){const m=Math.max(a,b,c)%5===0?.5:.76,e=(y*TW+x)*4;d[e]*=m;d[e+1]*=m;d[e+2]*=m}}pv=row}
  tx.putImageData(im,0,0);
- const st=(p,c,w,dash)=>{tx.beginPath();p.forEach((q,i)=>tx[i?'lineTo':'moveTo'](q[0]/C*T,q[1]/C*T));tx.lineJoin=tx.lineCap='round';tx.setLineDash(dash||[]);tx.strokeStyle=c;tx.lineWidth=w*Math.max(.5,T/2);tx.stroke()};
- TRAILS.forEach(p=>{st(p,'#fff',5);st(p,'#23313f',2.6,[8*T/2,6*T/2])});ROADS.forEach(p=>{st(p,'#fff',6);st(p,'#14273a',3)});if(ROAD){st(ROAD,'#fff',8);st(ROAD,'#14273a',4.5)}
+ lines2();
  base=tx.getImageData(0,0,TW,TH);overlay()}
-function overlay(){tx.putImageData(base,0,0);tx.setLineDash([]);
+function overlay(){if(sat){tx.drawImage(photo,0,0,TW,TH);if(mode!=='plain')tx.drawImage(tintC,0,0,TW,TH);lines2()}else tx.putImageData(base,0,0);tx.setLineDash([]);
  if(drawn.length){const P=drawn.map(q=>[q[0]/C*T,q[1]/C*T]);for(const [c,w] of[['#fff',10],['#0b5cad',6]]){tx.strokeStyle=tx.fillStyle=c;tx.lineWidth=w*Math.max(.6,T/2);tx.beginPath();P.forEach((p,i)=>tx[i?'lineTo':'moveTo'](p[0],p[1]));tx.stroke();P.forEach(p=>{tx.beginPath();tx.arc(p[0],p[1],w*.9*Math.max(.6,T/2),0,7);tx.fill()})}}
  if(tex)tex.needsUpdate=true;dirty=true}
 
@@ -268,7 +281,7 @@ function bad(e){if(e.code===1){stop();showFix=false;say('Location is turned off 
 function start(){if(watch!==null)navigator.geolocation.clearWatch(watch);watch=navigator.geolocation.watchPosition(got,bad,{enableHighAccuracy:true,maximumAge:2000,timeout:20000})}
 function stop(){if(watch!==null)navigator.geolocation.clearWatch(watch);watch=null;follow=false;$('gps').setAttribute('aria-pressed',false);$('gps').textContent='Find me'}
 $('gps').onclick=()=>{if(!Z||!ctl)return;if(!navigator.geolocation)return say('This browser has no location access','','');
- if(watch!==null&&follow){stop();fix=null;showFix=false;drawRing();say('Tap the terrain to read a point','','GPS is off.');dirty=true;return}
+ popUp('');if(watch!==null&&follow){stop();fix=null;showFix=false;drawRing();say('Tap the terrain to read a point','','GPS is off.');dirty=true;return}
  follow=true;showFix=true;$('gps').setAttribute('aria-pressed',true);$('gps').textContent='GPS on';if(watch===null){say('Waiting for GPS','','The first fix without signal can take a few minutes.');start()}else if(fix&&fix.on){center();fixText()}};
 setInterval(fixText,1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){dirty=true;if(watch!==null)start()}});
@@ -309,11 +322,10 @@ async function camOn(){camOff();const mine=ticket;try{const s=await navigator.me
  catch(e){if(mine===ticket&&on&&side)$('tip').textContent='No camera access. Allow the camera for this app, or use Lay on a pole, which does not need it.'}}
 function hold(h){held=h;$('mhold').setAttribute('aria-pressed',h);$('mhold').textContent=h?'Release':'Hold';if(stream)h?$('cam').pause():$('cam').play().catch(()=>{})}
 function setSide(v){side=v;step=0;recent=[];$('mcal').textContent='Calibrate';hold(false);tips();v?camOn():camOff();show()}
-$('mopen').onclick=async()=>{$('meter').hidden=false;on=true;u=null;side=true;step=0;recent=[];hold(false);$('mcal').textContent='Calibrate';tips();msg('--','Starting the tilt sensor.');$('mclose').focus();
+$('mpro').onclick=async()=>{$('meter').hidden=false;on=true;u=null;side=true;step=0;recent=[];hold(false);$('mcal').textContent='Calibrate';tips();msg('--','Starting the tilt sensor.');$('mclose').focus();
  try{if(window.DeviceOrientationEvent&&DeviceOrientationEvent.requestPermission&&await DeviceOrientationEvent.requestPermission()!=='granted')throw 0}catch(e){return msg('--','Motion access was refused. Close the app fully, reopen it, and choose Allow.','#a81d13')}
  if(!on)return;window.addEventListener('deviceorientation',tilt);camOn();setTimeout(()=>{if(on&&!u)msg('--','No tilt sensor data from this device.','#a81d13')},3000)};
-$('mpro').onclick=$('mopen').onclick;
-function closeM(){on=false;step=0;window.removeEventListener('deviceorientation',tilt);camOff();$('meter').hidden=true;$('mopen').focus()}
+function closeM(){on=false;step=0;window.removeEventListener('deviceorientation',tilt);camOff();$('meter').hidden=true;$('mpro').focus()}
 $('mclose').onclick=closeM;$('meter').addEventListener('keydown',e=>{if(e.key==='Escape')closeM()});
 $('mside').onclick=()=>setSide(true);$('mpole').onclick=()=>setSide(false);$('mhold').onclick=()=>{if(u&&!step)hold(!held)};
 // Calibration: same edge down on a table, then turned end for end. The table's own tilt cancels out.
@@ -330,7 +342,11 @@ let dn=null,multi=false;const cv=$('gl');
 cv.addEventListener('pointerdown',e=>{if(!e.isPrimary){multi=true;return}multi=false;dn=[e.clientX,e.clientY,performance.now()]});
 cv.addEventListener('pointerup',e=>{if(!Z||!dn||!e.isPrimary||multi||e.button)return;const m=Math.hypot(e.clientX-dn[0],e.clientY-dn[1]),t=performance.now()-dn[2];dn=null;if(m>8||t>600)return;const p=pick(e);if(!p)return;read(p);if(drawing){drawn.push(p.map(Math.round));setLine()}});
 $('modes').onclick=e=>{const b=e.target.closest('button');if(!b||!Z)return;mode=b.dataset.m;[...$('modes').children].forEach(x=>x.setAttribute('aria-pressed',x===b));legend();paint()};
-document.querySelector('.views').onclick=e=>{const v=e.target.dataset.v;if(v&&ctl)view(v)};
+const pops=[['eye','vmenu'],['lay','lmenu']],popUp=id=>{for(const [b,m] of pops){const on=m===id&&$(m).hidden;$(m).hidden=!on;$(b).setAttribute('aria-expanded',on)}};
+$('eye').onclick=()=>popUp('vmenu');$('lay').onclick=()=>{layerUi();popUp('lmenu')};
+$('vmenu').onclick=e=>{const v=e.target.dataset.v;if(v&&ctl){follow=false;if(watch!==null)$('gps').textContent='Recenter';view(v);popUp('')}};
+$('gl').addEventListener('pointerdown',()=>popUp(''),true);addEventListener('keydown',e=>{if(e.key==='Escape')popUp('')});
+$('lmenu').onclick=e=>{const b=e.target.dataset.b;if(b&&Z&&ctl)setBase(b)};
 $('draw').onclick=()=>{if(!Z)return;drawing=!drawing;route()};$('undo').onclick=()=>{drawn.pop();setLine()};
 $('road').onclick=()=>{drawing=false;drawn=[];setLine()};
 // ---- Areas: any 11 by 9 km box in Colorado, downloaded once and kept in this phone's IndexedDB
@@ -362,6 +378,27 @@ async function lines(a){const W=a.W,H=a.H,inB=(x,y)=>x>=C/2&&y>=C/2&&x<=(W-.5)*C
  sets.forEach((fs,i)=>{const to=i===5?a.trails:a.roads;for(const f of fs)for(const p of(f.geometry&&f.geometry.paths)||[]){let run=[];const end=()=>{if(run.length>1)to.push(thin(run,8).map(q=>q.map(Math.round)));run=[]};for(const g of p){const q=[g[0]-a.X0,a.Y0-g[1]];inB(...q)?run.push(q):end()}end()}});
  const pl=[];for(const f of names){const n=f.attributes.gaz_name||f.attributes.GAZ_NAME;if(!n||/continental divide/i.test(n)||pl.some(p=>p[0]===n))continue;const g=f.geometry||{},q=(g.points||[[g.x,g.y]]).map(p=>[p[0]-a.X0,a.Y0-p[1]]).find(p=>inB(...p));if(q)pl.push([String(n).slice(0,40),Math.round(q[0]),Math.round(q[1]),/ (pass|saddle|gap)$/i.test(n)?1:0,a.z[(q[1]/C|0)*W+(q[0]/C|0)]])}
  pl.sort((p,q)=>q[3]-p[3]||q[4]-p[4]);a.places=pl.slice(0,Math.min(90,Math.round(24*Math.max(1,W*H/988344)))).map(p=>p.slice(0,4));return !bad}
+// USGS aerial photo tiles are Web Mercator: each is placed on this area's grid and the result is kept as one JPEG
+const photoId=()=>(AREA?AREA.id:'jones')+'-photo';
+async function makePhoto(a,tell){const k=4096/Math.max(a.W,a.H),cv=document.createElement('canvas');cv.width=Math.round(a.W*k);cv.height=Math.round(a.H*k);const g=cv.getContext('2d'),la0=a.la,res=C/k;
+ let z=16;while(z>12&&156543.034*Math.cos(la0*Math.PI/180)/2**(z-1)<=res*1.15)z--;
+ const ll=(x,y)=>{const o=[X0,Y0,LON0];X0=a.X0;Y0=a.Y0;LON0=a.LON0;const r=latlon(x,y);[X0,Y0,LON0]=o;return r},cor=[[0,0],[a.W*C,0],[0,a.H*C],[a.W*C,a.H*C]].map(p=>px(...ll(...p),z)),mm=(i,f)=>Math.floor(Math[f](...cor.map(p=>p[i]))/256),x0=mm(0,'min'),x1=mm(0,'max'),y0=mm(1,'min'),y1=mm(1,'max'),jobs=[];
+ for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)jobs.push([x,y]);const tot=jobs.length;let done=0;
+ const at2=(x,y)=>{const [e,n]=proj(...un(x*256,y*256,z),a.LON0);return [(e-a.X0)/C*k,(a.Y0-n)/C*k]};
+ const one=async([x,y])=>{let b;for(let t=0;;t++)try{b=await(await wait(`https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/${z}/${y}/${x}`,{},25000)).blob();if(!/^image/.test(b.type))throw Error('No photo here');break}catch(e){if(t>2)throw e;await new Promise(q=>setTimeout(q,800*(t+1)))}
+  const u=URL.createObjectURL(b),m=new Image();m.src=u;await m.decode();const p=at2(x,y),q=at2(x+1,y),r=at2(x,y+1);g.setTransform((q[0]-p[0])/256,(q[1]-p[1])/256,(r[0]-p[0])/256,(r[1]-p[1])/256,p[0],p[1]);g.drawImage(m,-.4,-.4,256.8,256.8);URL.revokeObjectURL(u);if(++done%10===0||done===tot)tell(Math.round(done/tot*100))};
+ const run=async()=>{while(jobs.length)await one(jobs.shift())};try{await Promise.all([1,2,3,4,5,6].map(run))}catch(e){jobs.length=0;cv.width=cv.height=0;throw e}
+ const jpg=await new Promise((ok,no)=>cv.toBlob(b=>b?ok(b):no(Error('Not enough memory for the photo')),'image/jpeg',.86));cv.width=cv.height=0;const buf=await jpg.arrayBuffer();
+ await dbDo('data','readwrite',s=>s.put({id:a.id+'-photo',buf,res}));return buf.byteLength}
+async function loadPhoto(){const p=await dbDo('data','readonly',s=>s.get(photoId())).catch(()=>null);if(!p)return null;const m=new Image();m.src=URL.createObjectURL(new Blob([p.buf],{type:'image/jpeg'}));await m.decode();m.res=p.res;return m}
+let getting=false;const here=()=>AREA?{id:AREA.id,W,H,X0,Y0,LON0,la:AREA.la}:{id:'jones',W,H,X0,Y0,LON0,la:39.775};
+function layerUi(t,bad){for(const b of $('lmenu').querySelectorAll('button'))b.setAttribute('aria-pressed',(b.dataset.b==='sat')===sat);$('lmsg').style.color=bad?'#a81d13':'';
+ if(t!==undefined)$('lmsg').textContent=t;else if(!getting)$('lmsg').textContent=sat?`Aerial photo, usually taken in summer. About ${Math.max(1,Math.round(photo.res*FT))} ft per dot. Tap Plain above to hide the colors.`:''}
+async function setBase(b){if(getting||(b==='sat')===sat)return;
+ if(b==='sat'){if(!photo)photo=await loadPhoto().catch(()=>null);
+  if(!photo){if(!navigator.onLine)return layerUi('No photo saved for this area. Connect to the internet to download it.',1);getting=true;try{layerUi('Downloading the photo, 0%. Keep the app open.');await makePhoto(here(),p=>layerUi(`Downloading the photo, ${p}%. Keep the app open.`));photo=await loadPhoto();if(!photo)throw Error('The phone did not keep the photo')}
+   catch(e){getting=false;return layerUi('Photo not saved. '+(e.name==='AbortError'||e.name==='TypeError'?'Check your signal and try again.':e.message+'.'),1)}getting=false}}
+ sat=b==='sat';try{localStorage.setItem('base',b)}catch(e){}sizeTex();paint();layerUi()}
 const say2=(t,bad)=>{$('amsg').textContent=t;$('amsg').style.color=bad?'#a81d13':''};let busy=false;
 async function saveArea(){if(busy)return;const [la,lo]=ctr;if(la<37||la>41||lo<-109.05||lo>-102.05)return say2('Move the red box inside Colorado first.',1);
  busy=true;$('asave').disabled=true;const l0=lo<-108?-111:-105,z=l0===-111?26912:26913,[e,n]=proj(la,lo,l0),[W,H]=want(),x0=Math.round(e-W*C/2),y0=Math.round(n+H*C/2);
@@ -379,14 +416,15 @@ const a={id:'a'+Date.now(),name:$('anew').value.trim()||`Area ${la.toFixed(2)}, 
   a.m=new Uint8Array(Math.ceil(W*H/4));for(let i=0;i<W*H;i++)a.m[i>>2]|=m[i]<<(i&3)*2;
   say2('Adding roads, trails and names.');a.osm=await lines(a);
   await dbDo('data','readwrite',s=>s.put(a));const back=await dbDo('data','readonly',s=>s.get(a.id));if(!back||back.z.length!==W*H||back.m.length!==a.m.length)throw Error('The phone did not keep the data');
+  let ph='';try{await makePhoto(a,p=>say2(`Adding the satellite photo, ${p}%. Keep the app open.`))}catch(e){ph=' The satellite photo did not download. You can add it later from the layers button.'}
   const {id,name,LON0:q0,X0:qx,Y0:qy,la:qa,lo:qo,t:qt}=a;await dbDo('meta','readwrite',s=>s.put({id,name,W,H,LON0:q0,X0:qx,Y0:qy,la:qa,lo:qo,t:qt}));
-  try{navigator.storage.persist()}catch(e){}await loadMeta();listAreas();$('anew').value='';say2(`Saved "${a.name}" for offline. Includes ${a.roads.length} road lines, ${a.trails.length} trail lines and ${a.places.length} names.${a.osm?'':' Some of these did not download. To retry, delete it and save again.'}`)}
+  try{navigator.storage.persist()}catch(e){}await loadMeta();listAreas();$('anew').value='';say2(`Saved "${a.name}" for offline. Includes ${a.roads.length} road lines, ${a.trails.length} trail lines and ${a.places.length} names.${a.osm?'':' Some of these did not download. To retry, delete it and save again.'}${ph}`)}
  catch(e){say2('Not saved. '+(e.name==='AbortError'?'The download took too long.':e.name==='TypeError'?'Could not reach the data server. Check your signal.':e.name==='QuotaExceededError'?'This phone is out of space for the app.':e.message+'.'),1)}
  try{lock&&lock.release()}catch(e){}busy=false;$('asave').disabled=false}
 const go=id=>{try{localStorage.setItem('area',id)}catch(e){return say2('This browser is blocking storage, so areas cannot be opened.',1)}location.reload()};
 function listAreas(){const ul=$('alist');ul.textContent='';for(const m of[{id:'jones',name:'Jones Pass'},...metas]){const li=document.createElement('li'),s=document.createElement('span'),o=document.createElement('button'),cur=(AREA?AREA.id:'jones')===m.id;s.textContent=m.name+` (${mi(dims(m)[0])} by ${mi(dims(m)[1])} mi)`;o.textContent=cur?'Showing':'Open';o.disabled=cur;o.onclick=()=>go(m.id);li.append(s,o);
  if(m.id!=='jones'){const d=document.createElement('button');d.textContent='Delete';let sure=false;d.onclick=async()=>{if(!sure){sure=true;d.textContent='Tap again to delete';setTimeout(()=>{sure=false;d.textContent='Delete'},4000);return}
-  await dbDo('meta','readwrite',s=>s.delete(m.id));await dbDo('data','readwrite',s=>s.delete(m.id));try{localStorage.removeItem('line-'+m.id)}catch(e){}if(cur)return go('jones');await loadMeta();listAreas()};li.append(d)}ul.append(li)}}
+  await dbDo('meta','readwrite',s=>s.delete(m.id));await dbDo('data','readwrite',s=>s.delete(m.id));await dbDo('data','readwrite',s=>s.delete(m.id+'-photo'));try{localStorage.removeItem('line-'+m.id)}catch(e){}if(cur)return go('jones');await loadMeta();listAreas()};li.append(d)}ul.append(li)}}
 // Picker: USGS topo tiles in Web Mercator
 const SPOTS=[['Berthoud Pass',39.798,-105.777],['Loveland Pass',39.664,-105.879],['Vail Pass',39.531,-106.217],['Hoosier Pass',39.362,-106.063],['Independence Pass',39.109,-106.564],['Cameron Pass',40.521,-105.893],['Bear Lake, Rocky Mountain NP',40.312,-105.646],['Rabbit Ears Pass',40.385,-106.612],['Monarch Pass',38.497,-106.325],['Crested Butte',38.87,-106.988],['Red Mountain Pass',37.899,-107.712],['Molas Pass',37.737,-107.698],['Lizard Head Pass',37.811,-107.906],['Wolf Creek Pass',37.483,-106.802]];
 let ctr=[39.2,-106.2],zm=7;const px=(la,lo,z)=>{const n=256*2**z,s=Math.sin(la*Math.PI/180);return [(lo+180)/360*n,(.5-Math.log((1+s)/(1-s))/(4*Math.PI))*n]},un=(x,y,z)=>{const n=256*2**z;return [Math.atan(Math.sinh(Math.PI*(1-2*y/n)))*180/Math.PI,x/n*360-180]};
@@ -397,7 +435,7 @@ function drawPick(){const el=$('pick'),w=el.clientWidth,h=el.clientHeight,[x,y]=
  const mp=156543.034*Math.cos(ctr[0]*Math.PI/180)/2**zm;const [fw,fh]=want();$('frame').style.width=fw*C/mp+'px';$('frame').style.height=fh*C/mp+'px'}
 function want(){return [$('aw').value,$('ah').value].map(v=>Math.round(v*1609.344/C))}
 function fit(top){const el=$('pick'),[fw,fh]=want();let z=top;for(;z>6;z--){const mp=156543.034*Math.cos(ctr[0]*Math.PI/180)/2**z;if(fw*C/mp<el.clientWidth*.92&&fh*C/mp<el.clientHeight*.92)break}zoomTo(z)}
-function sized(){const [w,h]=want(),n=w*h/1e6;$('awt').textContent=`Width ${$('aw').value} mi`;$('aht').textContent=`Height ${$('ah').value} mi`;if(!busy)say2(`Downloads about ${Math.round(n*4)} MB and uses about ${Math.max(1,Math.round(n*2.4))} MB on your phone.${n>4?' Use Wi-Fi. Large areas also open more slowly.':''}`)}
+function sized(){const [w,h]=want(),n=w*h/1e6;$('awt').textContent=`Width ${$('aw').value} mi`;$('aht').textContent=`Height ${$('ah').value} mi`;if(!busy)say2(`Downloads about ${Math.round(n*4+10)} MB and uses about ${Math.round(n*2.4+6)} MB on your phone.${n>4?' Use Wi-Fi. Large areas also open more slowly.':''}`)}
 const zoomTo=z=>{zm=Math.max(6,Math.min(14,z));drawPick()};for(const i of['aw','ah'])$(i).oninput=()=>{sized();if(zm>8)fit(Math.min(zm+1,12));else drawPick()};
 {const el=$('pick'),P=new Map();let d0=0;el.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;el.setPointerCapture(e.pointerId);P.set(e.pointerId,[e.clientX,e.clientY]);d0=0});
  el.addEventListener('pointermove',e=>{const o=P.get(e.pointerId);if(!o)return;const n=[e.clientX,e.clientY];P.set(e.pointerId,n);if(P.size===1){const [x,y]=px(ctr[0],ctr[1],zm);ctr=un(x-n[0]+o[0],y-n[1]+o[1],zm);drawPick()}else if(P.size===2){const [a,b]=[...P.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(!d0)d0=d;else if(d/d0>1.5){d0=d;zoomTo(zm+1)}else if(d/d0<.67){d0=d;zoomTo(zm-1)}}});
@@ -414,7 +452,8 @@ $('aopen').onclick=()=>{$('areas').hidden=false;listAreas();sized();drawPick();$
  if(want&&want!=='jones'){const a=await dbDo('data','readonly',s=>s.get(want)).catch(()=>null);if(a)useArea(a)}
  if(!AREA){setup();const z=await get('elevation.json',0,0,1680460),x=await get('exposure.json',1321706,0,1680460);$('pct').textContent='Drawing the terrain';await new Promise(r=>setTimeout(r,30));decode(z,x)}
  try{const s=JSON.parse(localStorage.getItem(lineKey()));if(Array.isArray(s))drawn=s.filter(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)&&inB(p[0],p[1]))}catch(e){}
- build();paint();$('load').remove();route();setTimeout(()=>{try{localStorage.removeItem('opening')}catch(e){}},4000);if(stuck)say(`"${stuck}" did not finish opening`,'','Showing Jones Pass instead. Open it again from Areas. If this repeats, save a smaller area.','#a81d13');new ResizeObserver(()=>route()).observe($('prof').parentNode);window.__t={get W(){return W},get H(){return H},get T(){return T},tiff,proj,sideAngle,poleAngle,upFrom,toXY,cam,ctl,read,pick,at,latlon,SL,ST,RU,Z}
+ try{if(localStorage.getItem('base')==='sat'&&(photo=await loadPhoto())){sat=true;sizeTex()}}catch(e){photo=null;sat=false;sizeTex()}
+ build();paint();$('load').remove();route();setTimeout(()=>{try{localStorage.removeItem('opening')}catch(e){}},4000);if(stuck)say(`"${stuck}" did not finish opening`,'','Showing Jones Pass instead. Open it again from Areas. If this repeats, save a smaller area.','#a81d13');new ResizeObserver(()=>route()).observe($('prof').parentNode);window.__t={get sat(){return sat},get photo(){return photo},tc,get W(){return W},get H(){return H},get T(){return T},tiff,proj,sideAngle,poleAngle,upFrom,toXY,cam,ctl,read,pick,at,latlon,SL,ST,RU,Z}
 }catch(e){$('load').firstChild.textContent='The map could not load';$('pct').textContent=e.message+'. Check your connection and reload. The map needs WebGL.'}})();
 }
 </script></body></html>
