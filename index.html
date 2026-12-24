@@ -3,7 +3,7 @@
 <title>AvyDar</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-180.png">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="AvyDar"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="AvyDar"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#ffffff">
 <style>
 @font-face{font-family:Barlow;font-weight:500;font-display:swap;src:url(barlow-500.woff2) format('woff2')}
 @font-face{font-family:Barlow;font-weight:600;font-display:swap;src:url(barlow-600.woff2) format('woff2')}
@@ -18,13 +18,18 @@ button:disabled{opacity:.45;cursor:default}
 :focus-visible{outline:3px solid var(--go);outline-offset:2px}
 a{color:var(--go)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-#app{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:var(--panel);height:100vh;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
-header{background:var(--panel);padding:10px 16px;display:flex;gap:8px 20px;align-items:center;flex-wrap:wrap}
+#app{position:relative;height:100vh;height:100dvh;--top:150px;--bot:200px}
+/* the map fills the screen; everything else floats over it in see-through bubbles */
+#app>header,#app>footer{position:absolute;z-index:5;left:calc(8px + env(safe-area-inset-left));right:calc(8px + env(safe-area-inset-right));background:#ffffffb8;-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);border:1px solid #ffffffb0;border-radius:18px;box-shadow:0 2px 14px #14273a33;--mute:#2b3f52}
+#app>header{top:calc(8px + env(safe-area-inset-top))}#app>footer{bottom:calc(8px + max(0px,env(safe-area-inset-bottom) - 10px))}
+#app>header button:not([aria-pressed=true]):not(#off),#app>footer button:not([aria-pressed=true]){background:#ffffffa6;border-color:#14273a2e}
+#bar{position:absolute;z-index:4;left:0;right:0;top:0;height:env(safe-area-inset-top);background:#14273a80;pointer-events:none}
+header{padding:8px 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;overflow:hidden}
 h1{overflow-wrap:anywhere;font-size:24px;line-height:1.05;margin:0;font-weight:700}
 .tabs{display:flex;gap:6px;overflow-x:auto;max-width:100%}.tabs button{flex:none}
-.warn{background:#7d1610;color:#fff;padding:7px 16px;font-size:15px;flex:0 0 calc(100% + 32px);margin:0 -16px -10px}
+.warn{background:#7d1610d9;color:#fff;padding:5px 14px 6px;font-size:14px;line-height:1.3;flex:0 0 calc(100% + 24px);margin:0 -12px -8px}
 .warn a{color:#fff;font-weight:700}
-#stage{position:relative;overflow:hidden;touch-action:none}
+#stage{position:absolute;inset:0;overflow:hidden;touch-action:none}
 #gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 #labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 #labels span{position:absolute;left:0;top:0;white-space:nowrap;font:600 14px/1 Barlow,system-ui,sans-serif;color:#0d1d2c;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 5px #fff}
@@ -36,18 +41,21 @@ h1{overflow-wrap:anywhere;font-size:24px;line-height:1.05;margin:0;font-weight:7
 #off{font-size:14px;color:var(--mute);margin-left:auto;border:0;background:none;padding:0;opacity:1}#off.ok{color:#176b37}#off:not(:disabled){background:var(--go);color:#fff;padding:0 12px}
 #gps{background:var(--go);color:#fff;border-color:var(--go)}#gps[aria-pressed=true]{background:#1273ff}
 #load{position:absolute;inset:0;display:grid;place-content:center;text-align:center;background:var(--sky);font-size:18px;padding:20px}
-.tools{position:absolute;right:10px;top:10px;display:grid;gap:8px}
-.ic{width:68px;height:60px;padding:0;display:grid;place-items:center;background:#ffffff59;border:1px solid #ffffffb3;border-radius:12px}.ic:active,.ic[aria-expanded=true]{background:#ffffffd9}
-.pop{position:absolute;right:88px;top:10px;width:190px;display:grid;gap:6px;background:#fffffff2;border-radius:12px;padding:8px;box-shadow:0 2px 12px #14273a40}.pop[hidden]{display:none}.pop p{margin:0;font-size:14px;line-height:1.3}.pop p:empty{display:none}
-#vmenu{grid-template-columns:1fr 1fr}#lmenu{top:78px}
-#gps{position:absolute;left:10px;bottom:10px}
-#legend{position:absolute;left:10px;top:10px;background:#fffffff0;border-radius:8px;padding:8px 10px;font-size:14px;max-width:min(235px,60vw)}
+.tools{position:absolute;z-index:3;right:calc(14px + env(safe-area-inset-right));top:calc(var(--top) + 12px);display:grid;gap:14px}
+.ic{position:relative;width:34px;height:30px;min-height:0;padding:0;display:grid;place-items:center;background:#ffffff73;border:1px solid #ffffffb3;border-radius:8px}.ic svg{width:26px;height:23px}.ic:active,.ic[aria-expanded=true]{background:#ffffffe0}
+.ic::after{content:"";position:absolute;inset:-7px -8px}
+.pop{position:absolute;z-index:6;right:calc(62px + env(safe-area-inset-right));top:calc(var(--top) + 8px);width:190px;display:grid;gap:6px;background:#ffffffe6;border-radius:14px;padding:8px;box-shadow:0 2px 12px #14273a40}.pop[hidden]{display:none}.pop p{margin:0;font-size:14px;line-height:1.3}.pop p:empty{display:none}
+#vmenu{grid-template-columns:1fr 1fr}
+#gps{position:absolute;z-index:3;left:calc(12px + env(safe-area-inset-left));bottom:calc(var(--bot) + 10px);border-radius:14px}
+#legend{position:absolute;z-index:3;left:calc(12px + env(safe-area-inset-left));top:calc(var(--top) + 10px);background:#ffffffb8;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);border-radius:12px;padding:6px 10px;font-size:14px;max-width:min(235px,60vw);--mute:#2b3f52;pointer-events:none}
 #legend div{display:flex;gap:8px;align-items:center;padding:1px 0}
 #legend i{flex:none;width:16px;height:16px;border-radius:3px;border:1px solid #0003}
 #legend p{margin:5px 0 0;font-size:13px;color:var(--mute)}
-footer{background:var(--panel);padding:10px 16px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:8px 28px;max-height:46vh;overflow:auto}
+footer{padding:10px 14px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:6px 28px;max-height:46vh;overflow:auto;overscroll-behavior:contain}
+.pthead{display:flex;gap:8px;align-items:flex-start}.pthead h2{flex:1;padding-top:3px}#fold{flex:none;min-height:30px;padding:0 10px;font-size:14px;border-radius:14px;position:relative}#fold::after{content:"";position:absolute;inset:-7px}
+.folded #ps,.folded #rsec,.folded details{display:none}
 h2{font-size:17px;margin:0;line-height:1.2}
-.big{font-size:22px;font-weight:700;line-height:1.15}
+.big:empty{display:none}.big{font-size:22px;font-weight:700;line-height:1.15}
 .sub{font-size:14px;color:var(--mute);margin:2px 0 0}
 .row{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 #prof{width:100%;height:64px;display:block;margin-top:6px}
@@ -77,14 +85,16 @@ details p{margin:4px 0 8px;max-width:75ch}
 #mp{background:var(--panel);padding:10px 16px calc(12px + env(safe-area-inset-bottom))}
 #ang{flex:none;min-width:104px;font-size:64px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums}
 #mrow{display:flex;gap:14px;align-items:center;min-height:68px}#mtx{font-size:16px;line-height:1.3}
-@media(max-width:700px){header{padding:8px 12px;gap:8px}h1{font-size:20px}.warn{flex-basis:calc(100% + 24px);margin:0 -12px -8px;padding:6px 12px;font-size:14px}
+@media(max-width:700px){h1{font-size:19px}#app>header button{min-height:38px}.tabs{gap:4px;flex:1 0 100%}#modes button{flex:1 0 auto;padding:0 8px;font-size:14px}
+#app>footer{grid-template-columns:minmax(0,1fr);gap:5px}h2{font-size:16px}.big{font-size:17px}.sub{font-size:13px;line-height:1.3}#prof{height:32px;margin-top:4px}#legend{font-size:13px}#legend p{display:none}
+footer .row{margin-top:5px;flex-wrap:nowrap}footer .row button{min-height:38px;padding:0 10px;font-size:14px}}
 footer{grid-template-columns:minmax(0,1fr);padding:8px 12px;max-height:44vh}#legend{font-size:13px;padding:6px 8px}#prof{height:40px}.big{font-size:19px}#modes button{padding:0 9px;font-size:14px}.tabs{gap:4px}footer{max-height:38vh}footer .row{margin-top:6px;flex-wrap:nowrap}footer .row button{padding:0 9px;font-size:14px}#legend p{display:none}}
 </style></head><body>
 <div id="app">
 <header><h1 id="aname">Jones Pass</h1><button id="aopen">Areas</button><button id="off" disabled>Saving for offline</button>
 <div class="tabs" id="modes" role="group" aria-label="Shading">
 <button data-m="ava" aria-pressed="true">Avalanche</button><button data-m="slope" aria-pressed="false">Slope angle</button><button data-m="aspect" aria-pressed="false">Aspect</button><button data-m="plain" aria-pressed="false">Plain</button></div>
-<div class="warn">Planning aid. No shading does not mean safe. <a href="https://avalanche.state.co.us" target="_blank" rel="noopener">Read today's CAIC forecast</a></div>
+<div class="warn">No color does not mean safe. <a href="https://avalanche.state.co.us" target="_blank" rel="noopener">Check the CAIC forecast</a></div>
 </header>
 <div id="stage"><canvas id="gl" aria-label="3D terrain. Drag to rotate, pinch or scroll to zoom, two fingers or right drag to move, tap to read a point."></canvas><div id="labels"></div>
 <div id="legend"></div>
@@ -95,9 +105,10 @@ footer{grid-template-columns:minmax(0,1fr);padding:8px 12px;max-height:44vh}#leg
 <div id="vmenu" class="pop" role="group" aria-label="Views" hidden><button data-v="pass">Pass</button><button data-v="th">Trailhead</button><button data-v="butler">Butler</button><button data-v="all">Overview</button><button data-v="top">Top down</button></div>
 <div id="lmenu" class="pop" role="group" aria-label="Map layer" hidden><button data-b="topo" aria-pressed="true">Topography</button><button data-b="sat" aria-pressed="false">Satellite photo</button><p id="lmsg" role="status"></p></div>
 <div id="load"><b>Loading elevation data</b><span id="pct">Starting</span></div></div>
-<footer>
-<section aria-live="polite"><h2 id="pt">Tap the terrain to read a point</h2><div class="big" id="pv"></div><p class="sub" id="ps">Drag to rotate, pinch to zoom, two fingers to move.</p></section>
-<section><h2 id="rt"></h2><p class="sub" id="rs"></p><canvas id="prof" aria-label="Elevation profile, colored by avalanche exposure"></canvas>
+<div id="bar"></div>
+<footer id="info">
+<section aria-live="polite"><div class="pthead"><h2 id="pt">Tap the terrain to read a point</h2><button id="fold" aria-expanded="true" aria-controls="info">Hide</button></div><div class="big" id="pv"></div><p class="sub" id="ps">Drag to rotate, pinch to zoom, two fingers to move.</p></section>
+<section id="rsec"><h2 id="rt"></h2><p class="sub" id="rs"></p><canvas id="prof" aria-label="Elevation profile, colored by avalanche exposure"></canvas>
 <div class="row"><button id="draw" aria-pressed="false">Draw a line</button><button id="undo" disabled>Undo point</button><button id="road" disabled>Show road</button></div></section>
 <details><summary>How this was made, and what it misses</summary>
 <p><b>AvyDar</b> estimates avalanche terrain from the shape of the ground. It does not detect avalanches or measure the snow.</p>
@@ -109,7 +120,7 @@ footer{grid-template-columns:minmax(0,1fr);padding:8px 12px;max-height:44vh}#leg
 <p><b>Satellite photo.</b> USGS and USDA aerial photos, usually taken in summer and sometimes years old. Use them to see where forest, gaps and open slopes are. Small areas are sharper than large ones. Trees do not make a slope safe: avalanches run through open forest, and scattered trees or gaps can be a sign of past slides.</p>
 <p><b>Slope meter.</b> Uses the phone's tilt sensor, not the map, and works offline. Expect an error of a couple of degrees, more if you are not looking straight across the slope. From directly above or below you only get a rough average, which can hide steeper sections. Take readings from a spot that is not on or below the slope. The camera picture is not recorded or sent anywhere.</p>
 <p><b>In the field.</b> Treat this as a backup to a dedicated navigation app and a paper map. It does not know today's danger. Carry a beacon, shovel and probe with partners who know how to use them.</p>
-<p>Version <span id="ver">f6caef1e52</span></p></details>
+<p>Version <span id="ver">902639f449</span></p></details>
 </footer></div>
 <div id="areas" role="dialog" aria-modal="true" aria-label="Areas" hidden>
 <div id="atop"><header><h2>Saved areas</h2><button id="aclose">Close</button></header><ul id="alist"></ul></div>
@@ -213,10 +224,13 @@ function build(){
  ring.forEach((v,i)=>{sp.push(pos[v*3],pos[v*3+1],pos[v*3+2],pos[v*3],Rmin,pos[v*3+2]);if(i){const a=i*2;si.push(a-2,a-1,a,a,a-1,a+1)}});
  const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32BufferAttribute(sp,3));sg.setIndex(si);scene.add(new THREE.Mesh(sg,new THREE.MeshBasicMaterial({color:'#6f8496',side:THREE.DoubleSide})));
  ctl=new THREE.OrbitControls(cam,$('gl'));ctl.enableDamping=!matchMedia('(prefers-reduced-motion:reduce)').matches;ctl.dampingFactor=.12;ctl.maxPolarAngle=1.5;ctl.minDistance=400;ctl.maxDistance=18000*R;ctl.screenSpacePanning=false;ctl.addEventListener('change',()=>dirty=true);ctl.addEventListener('start',()=>{if(follow){follow=false;$('gps').textContent='Recenter'}});
- mkLab();view('pass');new ResizeObserver(size).observe($('stage'));size();requestAnimationFrame(loop)}
-function size(){const r=$('stage').getBoundingClientRect();if(!r.width||!r.height)return;ren.setSize(r.width,r.height,false);cam.aspect=r.width/r.height;cam.updateProjectionMatrix();dirty=true}
+ mkLab();size();view('pass');const ro=new ResizeObserver(size);for(const e of[$('stage'),$('info'),$('app').querySelector('header')])ro.observe(e);size();requestAnimationFrame(loop)}
+function size(){const r=$('stage').getBoundingClientRect();if(!r.width||!r.height)return;ren.setSize(r.width,r.height,false);cam.aspect=r.width/r.height;const t=$('app').querySelector('header').getBoundingClientRect().bottom,b=r.height-$('info').getBoundingClientRect().top;
+ $('app').style.setProperty('--top',t+'px');$('app').style.setProperty('--bot',b+'px');cam.setViewOffset(r.width,r.height,0,Math.round((b-t)/2),r.width,r.height);dirty=true}
+const fold=f=>{$('info').classList.toggle('folded',f);$('fold').textContent=f?'Show':'Hide';$('fold').setAttribute('aria-expanded',!f);try{localStorage.setItem('fold',f?1:'')}catch(e){}};
+$('fold').onclick=()=>fold(!$('info').classList.contains('folded'));try{if(localStorage.getItem('fold'))fold(true)}catch(e){}
 const V={pass:[6500,4500,3300,1700,2300],th:[7600,4650,3200,1500,1900],butler:[6700,6500,2000,2200,-3000],all:null,top:[6800,4900,0,8200,10]};
-function view(n){const [x,y,dx,h,dz]=V[n],t=at(x,y),f=cam.aspect<1?1.35:1;ctl.target.set(x-cx,t,y-cz);cam.position.set(x-cx+dx*f,t+h*f,y-cz+dz*f);ctl.update();dirty=true}
+function view(n){const [x,y,dx,h,dz]=V[n],t=at(x,y),f=Math.min(2.2,Math.max(1,1.02/cam.aspect));ctl.target.set(x-cx,t,y-cz);cam.position.set(x-cx+dx*f,t+h*f,y-cz+dz*f);ctl.update();dirty=true}
 let lab=[];const mkLab=()=>{lab=PLACES.map(([n])=>{const s=document.createElement('span');s.textContent=n;$('labels').prepend(s);return s})};const pe=document.createElement('span');pe.className='pin';pe.hidden=true;$('labels').append(pe);const me=document.createElement('span');me.className='me';me.style.display='none';$('labels').append(me);
 const v3=new THREE.Vector3();
 function hidden(x,y,z){const c=cam.position,X=x-cx,Zz=y-cz;const Q=R>1.6?140:60;for(let i=1;i<Q;i++){const t=i/Q,px=c.x+(X-c.x)*t+cx,py=c.z+(Zz-c.z)*t+cz;if(inB(px,py)&&at(px,py)>c.y+(z-c.y)*t+25&&t<.985)return true}return false}
@@ -246,7 +260,7 @@ function stats(P){const o=[];let L=0;for(let i=1;i<P.length;i++){const a=P[i-1],
  let up=0,dn=0,ref=o[0][1];for(const q of o){const d=q[1]-ref;if(Math.abs(d)>=3){d>0?up+=d:dn-=d;ref=q[1]}}
  return {o,L,up,dn,s:o.filter(q=>q[2]===2).length/o.length,r:o.filter(q=>q[2]===1).length/o.length,m:Math.max(...o.map(q=>q[3]))}}
 function route(){const mine=drawing||drawn.length>0,P=mine?drawn:ROAD||[];$('undo').disabled=!drawn.length;$('road').disabled=!mine;$('road').textContent=ROAD?'Show road':'Clear line';$('draw').textContent=drawing?'Done drawing':drawn.length?'Add points':'Draw a line';$('draw').setAttribute('aria-pressed',drawing);
- const c=$('prof'),g=c.getContext('2d'),w=c.clientWidth,h=c.clientHeight,q=Math.min(2,devicePixelRatio||1);c.width=w*q;c.height=h*q;g.scale(q,q);
+ const c=$('prof');if(!c.clientWidth)return;const g=c.getContext('2d'),w=c.clientWidth,h=c.clientHeight,q=Math.min(2,devicePixelRatio||1);c.width=w*q;c.height=h*q;g.scale(q,q);
  if(P.length<2){$('rt').textContent='Your line';$('rs').textContent=P.length?'Tap the next point.':drawing?'Tap points on the terrain.':'Tap Draw a line, then tap points on the terrain.';return}
  const s=stats(P);$('rt').textContent=`${mine?'Your line':'Jones Pass Road'}: ${Math.round((s.s+s.r)*100)}% in avalanche terrain`;
  $('rs').textContent=`${(s.L/1609.344).toFixed(1)} mi, up ${fmt(s.up*FT)} ft, down ${fmt(s.dn*FT)} ft. ${Math.round(s.s*100)}% on possible start zones, ${Math.round((s.s+s.r)*100)-Math.round(s.s*100)}% below them.`;
