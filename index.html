@@ -60,6 +60,7 @@ details p{margin:4px 0 8px;max-width:75ch}
 #attr{position:absolute;right:0;bottom:0;background:#ffffffd9;font-size:13px;padding:1px 6px}
 #abot{padding:10px 16px 12px;display:grid;gap:8px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#abot p{grid-column:1/-1;margin:0;font-size:15px}
 #abot input,#abot select{font:500 16px Barlow,system-ui,sans-serif;width:100%;min-height:44px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:#fff;color:var(--ink)}
+#abot label{font-size:15px;font-weight:600}#abot input[type=range]{display:block;padding:0;border:0;min-height:36px;accent-color:var(--go)}
 #asave{background:var(--go);color:#fff;border-color:var(--go)}
 #meter{position:fixed;inset:0;z-index:20;background:#22384c;display:grid;grid-template-rows:minmax(0,1fr) auto}
 #meter[hidden]{display:none}
@@ -102,7 +103,8 @@ footer{grid-template-columns:minmax(0,1fr);padding:8px 12px;max-height:44vh}#leg
 <div id="atop"><header><h2>Saved areas</h2><button id="aclose">Close</button></header><ul id="alist"></ul></div>
 <div id="pick"><div id="tiles"></div><div id="frame"></div><div id="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">&minus;</button></div><div id="attr">Map: USGS</div></div>
 <div id="abot"><select id="aspot" aria-label="Jump to a place"></select><input id="anew" maxlength="40" placeholder="Name this area" aria-label="Name this area">
-<button id="ahere">Go to my location</button><button id="asave">Save this area</button><p id="amsg" role="status">Move the map so the red box covers your tour. Each area is about 7 by 5.5 miles and uses about 2 MB.</p></div></div>
+<label for="aw"><span id="awt"></span><input type="range" id="aw" min="3" max="20" step="0.5" value="7"></label><label for="ah"><span id="aht"></span><input type="range" id="ah" min="3" max="20" step="0.5" value="5.5"></label>
+<button id="ahere">Go to my location</button><button id="asave">Save this area</button><p id="amsg" role="status">Move the map so the red box covers your tour and the slopes above it.</p></div></div>
 <div id="meter" role="dialog" aria-modal="true" aria-label="Slope meter" hidden>
 <div id="sight"><video id="cam" playsinline muted autoplay></video><div class="ln" id="hz"></div><div class="ln" id="ln"></div><div id="tip"></div></div>
 <div id="mp"><div id="mrow"><div id="ang">--</div><div id="mtx" aria-live="polite"></div></div>
@@ -111,7 +113,7 @@ footer{grid-template-columns:minmax(0,1fr);padding:8px 12px;max-height:44vh}#leg
 <script src="OrbitControls.js"></script>
 <script>
 {
-const $=i=>document.getElementById(i), W=1113,H=888,C=10.122854917,FT=3.28084;let X0=418573.0474,Y0=4407655.2914,LON0=-105,AREA=null;
+const $=i=>document.getElementById(i), C=10.122854917,FT=3.28084;let W=1113,H=888,X0=418573.0474,Y0=4407655.2914,LON0=-105,AREA=null;
 // All positions are metres east and south of the map's northwest corner.
 const line=s=>s.split(' ').map(p=>p.split(',').map(Number));
 let ROAD=line('9017,4898 8971,4901 8786,4999 8402,5022 8275,4954 8150,4915 8044,4928 7939,4871 7879,4801 7788,4757 7693,4739 7561,4494 7437,4352 7454,4064 7387,4001 7382,3908 7340,3819 7333,3927 7288,3982 7246,4001 7159,4148 7101,4184 6927,4233 6804,4210 6627,4210 6567,4193 6470,4123 6487,4108 6522,4119 6414,3977 6472,4014 6484,4005 6317,3721 6238,3666 6125,3631 6102,3683 6011,3742 5902,3719 5927,3778 5829,3742 5871,3829 5801,3791 5732,3809 5696,3904 5763,3992 5753,4017 5606,4036 5548,4001 5549,4123 5422,4324 5411,4273 5363,4415 5296,4508 5275,4593 5243,4638');
@@ -136,7 +138,7 @@ async function get(url,from,total,all){const r=await fetch(url);if(!r.ok)throw E
  return JSON.parse(await new Blob(parts).text())}
 
 function decode(rows,ex){
- const q=new Int32Array(W*H);Z=new Float32Array(W*H);SL=new Float32Array(W*H);AS=new Float32Array(W*H);ST=new Uint8Array(W*H);RU=new Uint8Array(W*H);
+ const q=new Int32Array(W*H);Z=new Float32Array(W*H);SL=new Uint16Array(W*H);AS=new Uint16Array(W*H);ST=new Uint8Array(W*H);RU=new Uint8Array(W*H);
  for(let y=0;y<H;y++){const b=b64(rows[y]);let p=0;for(let x=0;x<W;x++){let v=0,s=0,c;do{c=b[p++];v|=(c&127)<<s;s+=7}while(c&128);
   const r=v&1?-(v+1)/2:v/2,k=y*W+x,g=x&&y?q[k-1]+q[k-W]-q[k-W-1]:x?q[k-1]:y?q[k-W]:0;q[k]=g+r;Z[k]=q[k]/10}}
  for(let y=0;y<H;y++){const a=b64(ex[y].start),r=b64(ex[y].run);for(let x=0;x<W;x++){const m=128>>(x&7);ST[y*W+x]=a[x>>3]&m?1:0;RU[y*W+x]=r[x>>3]&m?1:0}}
@@ -144,46 +146,46 @@ function decode(rows,ex){
 function slopes(){
  for(let y=0;y<H;y++){const u=Math.max(0,y-1)*W,m=y*W,d=Math.min(H-1,y+1)*W;for(let x=0;x<W;x++){const l=Math.max(0,x-1),r=Math.min(W-1,x+1),
   gx=(Z[u+r]+2*Z[m+r]+Z[d+r]-Z[u+l]-2*Z[m+l]-Z[d+l])/(8*C),gy=(Z[d+l]+2*Z[d+x]+Z[d+r]-Z[u+l]-2*Z[u+x]-Z[u+r])/(8*C);
-  SL[m+x]=Math.atan(Math.hypot(gx,gy))*180/Math.PI;AS[m+x]=(Math.atan2(-gx,gy)*180/Math.PI+360)%360}}
+  SL[m+x]=Math.atan(Math.hypot(gx,gy))*18000/Math.PI+.5;AS[m+x]=(Math.atan2(-gx,gy)*180/Math.PI+360)%360*100}}
 }
 const SC=[[25,'#f5e04b','25 to 29°'],[30,'#f59a23','30 to 34°'],[35,'#d92d20','35 to 39°'],[40,'#8e2aa0','40 to 44°'],[45,'#28338f','45° and up']];
 const AC=['#3f6fd1','#4bb0c9','#58b368','#b9c440','#f2b233','#e8743b','#c5487b','#7d53c0'],AN=['N','NE','E','SE','S','SW','W','NW'];
 const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
 const scR=SC.map(s=>rgb(s[1])),acR=AC.map(rgb),stR=rgb('#c92a1e'),ruR=rgb('#f0a01e');
 const tint=k=>{if(mode==='ava')return ST[k]?[stR,.62]:RU[k]?[ruR,.5]:null;
- if(mode==='slope'){const s=SL[k];if(s<25)return null;return [scR[s<30?0:s<35?1:s<40?2:s<45?3:4],.6]}
- if(mode==='aspect')return SL[k]<5?null:[acR[Math.round(AS[k]/45)%8],.5];return null};
+ if(mode==='slope'){const s=SL[k]/100;if(s<25)return null;return [scR[s<30?0:s<35?1:s<40?2:s<45?3:4],.6]}
+ if(mode==='aspect')return SL[k]/100<5?null:[acR[Math.round(AS[k]/100/45)%8],.5];return null};
 function legend(){const r=(c,t)=>`<div><i style="background:${c}"></i>${t}</div>`;
- $('legend').innerHTML=mode==='ava'?r('#d8675d','Could start a slide')+r('#f2c06e','Could be hit from above')+'<p>Estimated from terrain shape only</p>':mode==='slope'?SC.map(s=>r(s[1],s[2])).join(''):mode==='aspect'?`<div style="flex-wrap:wrap;gap:4px 10px">${AN.map((n,i)=>`<span style="display:flex;gap:4px;align-items:center"><i style="background:${AC[i]}"></i>${n}</span>`).join('')}</div><p>Direction the slope faces</p>`:'<div>Contours every 200 ft</div>'}
+ $('legend').innerHTML=mode==='ava'?r('#d8675d','Could start a slide')+r('#f2c06e','Could be hit from above')+'<p>Estimated from terrain shape only</p>':mode==='slope'?SC.map(s=>r(s[1],s[2])).join(''):mode==='aspect'?`<div style="flex-wrap:wrap;gap:4px 10px">${AN.map((n,i)=>`<span style="display:flex;gap:4px;align-items:center"><i style="background:${AC[i]}"></i>${n}</span>`).join('')}</div><p>Direction the slope faces</p>`:`<div>Contours every ${R>1.6?400:200} ft</div>`}
 
 // ---- Texture: hillshade, shading layer, contours and lines, draped on the mesh
-const T=2,tc=document.createElement('canvas');tc.width=W*T;tc.height=H*T;const tx=tc.getContext('2d');let tex,base;
+const tc=document.createElement('canvas'),tx=tc.getContext('2d');let T=2,TW,TH,R=1,cx,cz,tex,base;
+function setup(){T=Math.min(2,3072/Math.max(W,H));TW=Math.round(W*T);TH=Math.round(H*T);tc.width=TW;tc.height=TH;cx=W*C/2;cz=H*C/2;R=Math.max(1,Math.max(W,H)/1113);V.all=[cx,cz,1000*R,7600*R,9800*R];if(AREA)V.top=[cx,cz,0,8200*R,10]}
 function paint(){
- const im=tx.createImageData(W*T,H*T),d=im.data;
- for(let y=0;y<H*T;y++)for(let x=0;x<W*T;x++){const k=(y/T|0)*W+(x/T|0),s=SL[k]*Math.PI/180,a=(AS[k]-315)*Math.PI/180;
+ const im=tx.createImageData(TW,TH),d=im.data;
+ for(let y=0;y<TH;y++)for(let x=0;x<TW;x++){const k=Math.min(H-1,y/T|0)*W+Math.min(W-1,x/T|0),s=SL[k]/100*Math.PI/180,a=(AS[k]/100-315)*Math.PI/180;
   const l=Math.max(0,.707*Math.cos(s)+.707*Math.sin(s)*Math.cos(a)),v=95+165*l,t=tint(k);let r=v*.97,g=v*.99,b=v*1.03;
   if(t){const f=.55+.6*l,o=t[1],c=t[0];r=r*(1-o)+c[0]*f*o*1.15;g=g*(1-o)+c[1]*f*o*1.15;b=b*(1-o)+c[2]*f*o*1.15}
-  const e=(y*W*T+x)*4;d[e]=r;d[e+1]=g;d[e+2]=b;d[e+3]=255}
+  const e=(y*TW+x)*4;d[e]=r;d[e+1]=g;d[e+2]=b;d[e+3]=255}
  // contours by comparing neighbouring samples
- const h=new Float32Array(W*T+1);let pv=null;
- for(let y=0;y<H*T;y++){const row=new Float32Array(W*T);for(let x=0;x<W*T;x++)row[x]=at((x+.5)*C/T,(y+.5)*C/T)*FT;
-  if(pv)for(let x=1;x<W*T;x++){const a=Math.floor(row[x]/200),b=Math.floor(row[x-1]/200),c=Math.floor(pv[x]/200);
-   if(a!==b||a!==c){const m=Math.max(a,b,c)%5===0?.5:.76,e=(y*W*T+x)*4;d[e]*=m;d[e+1]*=m;d[e+2]*=m}}pv=row}
+ let pv=null;const CF=R>1.6?400:200;
+ for(let y=0;y<TH;y++){const row=new Float32Array(TW);for(let x=0;x<TW;x++)row[x]=at((x+.5)*C/T,(y+.5)*C/T)*FT;
+  if(pv)for(let x=1;x<TW;x++){const a=Math.floor(row[x]/CF),b=Math.floor(row[x-1]/CF),c=Math.floor(pv[x]/CF);
+   if(a!==b||a!==c){const m=Math.max(a,b,c)%5===0?.5:.76,e=(y*TW+x)*4;d[e]*=m;d[e+1]*=m;d[e+2]*=m}}pv=row}
  tx.putImageData(im,0,0);
- const st=(p,c,w,dash)=>{tx.beginPath();p.forEach((q,i)=>tx[i?'lineTo':'moveTo'](q[0]/C*T,q[1]/C*T));tx.lineJoin=tx.lineCap='round';tx.setLineDash(dash||[]);tx.strokeStyle=c;tx.lineWidth=w;tx.stroke()};
- TRAILS.forEach(p=>{st(p,'#fff',5);st(p,'#23313f',2.6,[8,6])});ROADS.forEach(p=>{st(p,'#fff',6);st(p,'#14273a',3)});if(ROAD){st(ROAD,'#fff',8);st(ROAD,'#14273a',4.5)}
- base=tx.getImageData(0,0,W*T,H*T);overlay()}
+ const st=(p,c,w,dash)=>{tx.beginPath();p.forEach((q,i)=>tx[i?'lineTo':'moveTo'](q[0]/C*T,q[1]/C*T));tx.lineJoin=tx.lineCap='round';tx.setLineDash(dash||[]);tx.strokeStyle=c;tx.lineWidth=w*Math.max(.5,T/2);tx.stroke()};
+ TRAILS.forEach(p=>{st(p,'#fff',5);st(p,'#23313f',2.6,[8*T/2,6*T/2])});ROADS.forEach(p=>{st(p,'#fff',6);st(p,'#14273a',3)});if(ROAD){st(ROAD,'#fff',8);st(ROAD,'#14273a',4.5)}
+ base=tx.getImageData(0,0,TW,TH);overlay()}
 function overlay(){tx.putImageData(base,0,0);tx.setLineDash([]);
- if(drawn.length){const P=drawn.map(q=>[q[0]/C*T,q[1]/C*T]);for(const [c,w] of[['#fff',10],['#0b5cad',6]]){tx.strokeStyle=tx.fillStyle=c;tx.lineWidth=w;tx.beginPath();P.forEach((p,i)=>tx[i?'lineTo':'moveTo'](p[0],p[1]));tx.stroke();P.forEach(p=>{tx.beginPath();tx.arc(p[0],p[1],w*.9,0,7);tx.fill()})}}
+ if(drawn.length){const P=drawn.map(q=>[q[0]/C*T,q[1]/C*T]);for(const [c,w] of[['#fff',10],['#0b5cad',6]]){tx.strokeStyle=tx.fillStyle=c;tx.lineWidth=w*Math.max(.6,T/2);tx.beginPath();P.forEach((p,i)=>tx[i?'lineTo':'moveTo'](p[0],p[1]));tx.stroke();P.forEach(p=>{tx.beginPath();tx.arc(p[0],p[1],w*.9*Math.max(.6,T/2),0,7);tx.fill()})}}
  if(tex)tex.needsUpdate=true;dirty=true}
 
 // ---- Scene. x east, y up, z south, in metres
 let ren,cam,ctl,scene,Rmin;
-const cx=W*C/2,cz=H*C/2;
 function build(){
  ren=new THREE.WebGLRenderer({canvas:$('gl'),antialias:true});ren.setPixelRatio(Math.min(2,devicePixelRatio||1));ren.setClearColor('#b9d3e6');
- scene=new THREE.Scene();scene.fog=new THREE.Fog('#b9d3e6',9000,26000);cam=new THREE.PerspectiveCamera(45,1,20,40000);
- const S=2,nx=Math.floor((W-1)/S)+1,ny=Math.floor((H-1)/S)+1,pos=new Float32Array(nx*ny*3),uv=new Float32Array(nx*ny*2),ix=new Uint32Array((nx-1)*(ny-1)*6);
+ scene=new THREE.Scene();scene.fog=new THREE.Fog('#b9d3e6',9000*R,26000*R);cam=new THREE.PerspectiveCamera(45,1,20,40000*R);
+ const S=Math.ceil(Math.max(W,H)/650),nx=Math.floor((W-1)/S)+1,ny=Math.floor((H-1)/S)+1,pos=new Float32Array(nx*ny*3),uv=new Float32Array(nx*ny*2),ix=new Uint32Array((nx-1)*(ny-1)*6);
  for(let j=0,p=0,u=0;j<ny;j++)for(let i=0;i<nx;i++){const X=i*S,Y=j*S;pos[p++]=(X+.5)*C-cx;pos[p++]=Z[Y*W+X];pos[p++]=(Y+.5)*C-cz;uv[u++]=(X+.5)/W;uv[u++]=1-(Y+.5)/H}
  let n=0;for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){const a=j*nx+i;ix.set([a,a+nx,a+1,a+1,a+nx,a+nx+1],n);n+=6}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setIndex(new THREE.BufferAttribute(ix,1));
@@ -193,14 +195,14 @@ function build(){
  Rmin=1e9;for(const q of Z)if(q<Rmin)Rmin=q;Rmin-=140;const sp=[],si=[],ring=[];for(let i=0;i<nx;i++)ring.push(i);for(let j=1;j<ny;j++)ring.push(j*nx+nx-1);for(let i=nx-2;i>=0;i--)ring.push((ny-1)*nx+i);for(let j=ny-2;j>=0;j--)ring.push(j*nx);
  ring.forEach((v,i)=>{sp.push(pos[v*3],pos[v*3+1],pos[v*3+2],pos[v*3],Rmin,pos[v*3+2]);if(i){const a=i*2;si.push(a-2,a-1,a,a,a-1,a+1)}});
  const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32BufferAttribute(sp,3));sg.setIndex(si);scene.add(new THREE.Mesh(sg,new THREE.MeshBasicMaterial({color:'#6f8496',side:THREE.DoubleSide})));
- ctl=new THREE.OrbitControls(cam,$('gl'));ctl.enableDamping=!matchMedia('(prefers-reduced-motion:reduce)').matches;ctl.dampingFactor=.12;ctl.maxPolarAngle=1.5;ctl.minDistance=400;ctl.maxDistance=18000;ctl.screenSpacePanning=false;ctl.addEventListener('change',()=>dirty=true);ctl.addEventListener('start',()=>{if(follow){follow=false;$('gps').textContent='Recenter'}});
+ ctl=new THREE.OrbitControls(cam,$('gl'));ctl.enableDamping=!matchMedia('(prefers-reduced-motion:reduce)').matches;ctl.dampingFactor=.12;ctl.maxPolarAngle=1.5;ctl.minDistance=400;ctl.maxDistance=18000*R;ctl.screenSpacePanning=false;ctl.addEventListener('change',()=>dirty=true);ctl.addEventListener('start',()=>{if(follow){follow=false;$('gps').textContent='Recenter'}});
  mkLab();view('pass');new ResizeObserver(size).observe($('stage'));size();requestAnimationFrame(loop)}
 function size(){const r=$('stage').getBoundingClientRect();if(!r.width||!r.height)return;ren.setSize(r.width,r.height,false);cam.aspect=r.width/r.height;cam.updateProjectionMatrix();dirty=true}
-const V={pass:[6500,4500,3300,1700,2300],th:[7600,4650,3200,1500,1900],butler:[6700,6500,2000,2200,-3000],all:[cx,cz,1000,7600,9800],top:[6800,4900,0,8200,10]};
+const V={pass:[6500,4500,3300,1700,2300],th:[7600,4650,3200,1500,1900],butler:[6700,6500,2000,2200,-3000],all:null,top:[6800,4900,0,8200,10]};
 function view(n){const [x,y,dx,h,dz]=V[n],t=at(x,y),f=cam.aspect<1?1.35:1;ctl.target.set(x-cx,t,y-cz);cam.position.set(x-cx+dx*f,t+h*f,y-cz+dz*f);ctl.update();dirty=true}
 let lab=[];const mkLab=()=>{lab=PLACES.map(([n])=>{const s=document.createElement('span');s.textContent=n;$('labels').prepend(s);return s})};const pe=document.createElement('span');pe.className='pin';pe.hidden=true;$('labels').append(pe);const me=document.createElement('span');me.className='me';me.style.display='none';$('labels').append(me);
 const v3=new THREE.Vector3();
-function hidden(x,y,z){const c=cam.position,X=x-cx,Zz=y-cz;for(let i=1;i<60;i++){const t=i/60,px=c.x+(X-c.x)*t+cx,py=c.z+(Zz-c.z)*t+cz;if(inB(px,py)&&at(px,py)>c.y+(z-c.y)*t+25&&t<.985)return true}return false}
+function hidden(x,y,z){const c=cam.position,X=x-cx,Zz=y-cz;const Q=R>1.6?140:60;for(let i=1;i<Q;i++){const t=i/Q,px=c.x+(X-c.x)*t+cx,py=c.z+(Zz-c.z)*t+cz;if(inB(px,py)&&at(px,py)>c.y+(z-c.y)*t+25&&t<.985)return true}return false}
 function place(el,x,y,off,must){const w=$('stage').clientWidth,h=$('stage').clientHeight,z=at(x,y)+8;v3.set(x-cx,z,y-cz).project(cam);const px=(v3.x+1)/2*w,py=(1-v3.y)/2*h;
  const ok=v3.z<1&&px>-40&&px<w+40&&py>0&&py<h&&(must||!hidden(x,y,z));el.style.display=ok?'block':'none';if(ok)el.style.transform=off?`translate(${px}px,${py-21}px) translateX(-50%)`:`translate(${px-9}px,${py-9}px)`;return ok&&[px,py]}
 function labels(){const got=[];PLACES.forEach((p,i)=>{const r=place(lab[i],p[1],p[2],1);if(r){if(got.some(g=>Math.abs(g[0]-r[0])<105&&Math.abs(g[1]-r[1])<20))lab[i].style.display='none';else got.push(r)}});
@@ -212,18 +214,18 @@ function loop(){requestAnimationFrame(loop);ctl.update();if(!dirty)return;dirty=
 // ---- Picking by marching the view ray over the height grid
 function pick(ev){const r=$('gl').getBoundingClientRect();v3.set((ev.clientX-r.left)/r.width*2-1,1-(ev.clientY-r.top)/r.height*2,.5).unproject(cam).sub(cam.position).normalize();
  const o=cam.position,f=t=>{const x=o.x+v3.x*t+cx,y=o.z+v3.z*t+cz;return inB(x,y)?o.y+v3.y*t-at(x,y):null};let last=0;
- for(let t=0;t<40000;t+=12){const d=f(t);if(d!==null&&d<0){let a=last,b=t;for(let i=0;i<14;i++){const m=(a+b)/2,q=f(m);if(q!==null&&q<0)b=m;else a=m}return [o.x+v3.x*b+cx,o.z+v3.z*b+cz]}last=t}return null}
+ for(let t=0;t<40000*R;t+=12){const d=f(t);if(d!==null&&d<0){let a=last,b=t;for(let i=0;i<14;i++){const m=(a+b)/2,q=f(m);if(q!==null&&q<0)b=m;else a=m}return [o.x+v3.x*b+cx,o.z+v3.z*b+cz]}last=t}return null}
 function latlon(x,y){const E=X0+x-5e5,N=Y0-y,k=.9996,a=6378137,e=.00669438002290,ep=e/(1-e),M=N/k,mu=M/(a*(1-e/4-3*e*e/64-5*e**3/256)),e1=(1-Math.sqrt(1-e))/(1+Math.sqrt(1-e));
  const p=mu+(3*e1/2-27*e1**3/32)*Math.sin(2*mu)+(21*e1**2/16-55*e1**4/32)*Math.sin(4*mu)+(151*e1**3/96)*Math.sin(6*mu),s=Math.sin(p),c=Math.cos(p),t=Math.tan(p)**2,cc=ep*c*c,n=a/Math.sqrt(1-e*s*s),R=a*(1-e)/(1-e*s*s)**1.5,D=E/(n*k);
  const la=p-n*Math.tan(p)/R*(D*D/2-(5+3*t+10*cc-4*cc*cc-9*ep)*D**4/24),lo=(D-(1+2*t+cc)*D**3/6)/c;return [la*180/Math.PI,LON0+lo*180/Math.PI]}
 const fmt=n=>Math.round(n).toLocaleString('en-US');
-function read(p){pin=p;showFix=false;const k=cell(p[0],p[1]),s=SL[k],l=latlon(p[0],p[1]);
+function read(p){pin=p;showFix=false;const k=cell(p[0],p[1]),s=SL[k]/100,l=latlon(p[0],p[1]);
  $('pt').textContent=ST[k]?'Could start a slide':RU[k]?'Could be hit from above':'No exposure found by this model';$('pt').style.color=ST[k]?'#a81d13':RU[k]?'#8a5200':'';
- $('pv').textContent=`${Math.round(s)}° slope${s<5?'':', facing '+AN[Math.round(AS[k]/45)%8]}, ${fmt(at(p[0],p[1])*FT)} ft`;
+ $('pv').textContent=`${Math.round(s)}° slope${s<5?'':', facing '+AN[Math.round(AS[k]/100/45)%8]}, ${fmt(at(p[0],p[1])*FT)} ft`;
  $('ps').textContent=`${l[0].toFixed(5)}, ${l[1].toFixed(5)}${ST[k]||RU[k]?'':'. This does not mean the spot is safe.'}`;dirty=true}
 
 // ---- Line statistics and profile
-function stats(P){const o=[];let L=0;for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],d=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.ceil(d/10));for(let j=i>1?1:0;j<=n;j++){const x=a[0]+(b[0]-a[0])*j/n,y=a[1]+(b[1]-a[1])*j/n,k=cell(x,y);o.push([L+d*j/n,at(x,y),ST[k]?2:RU[k]?1:0,SL[k]])}L+=d}
+function stats(P){const o=[];let L=0;for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],d=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.ceil(d/10));for(let j=i>1?1:0;j<=n;j++){const x=a[0]+(b[0]-a[0])*j/n,y=a[1]+(b[1]-a[1])*j/n,k=cell(x,y);o.push([L+d*j/n,at(x,y),ST[k]?2:RU[k]?1:0,SL[k]/100])}L+=d}
  let up=0,dn=0,ref=o[0][1];for(const q of o){const d=q[1]-ref;if(Math.abs(d)>=3){d>0?up+=d:dn-=d;ref=q[1]}}
  return {o,L,up,dn,s:o.filter(q=>q[2]===2).length/o.length,r:o.filter(q=>q[2]===1).length/o.length,m:Math.max(...o.map(q=>q[3]))}}
 function route(){const mine=drawing||drawn.length>0,P=mine?drawn:ROAD||[];$('undo').disabled=!drawn.length;$('road').disabled=!mine;$('road').textContent=ROAD?'Show road':'Clear line';$('draw').textContent=drawing?'Done drawing':drawn.length?'Add points':'Draw a line';$('draw').setAttribute('aria-pressed',drawing);
@@ -252,10 +254,10 @@ function say(h,v,s,c){$('pt').textContent=h;$('pt').style.color=c||'';$('pv').te
 function fixText(){if(!showFix||!fix)return;const age=Math.round((Date.now()-fix.t)/1000),old=age>30;me.classList.toggle('old',old);
  const ll=`${fix.la.toFixed(5)}, ${fix.lo.toFixed(5)}`,ac=`within about ${fmt(fix.acc*FT)} ft`,ag=age<5?'just now':age<120?age+' s ago':Math.round(age/60)+' min ago';
  if(!fix.on)return say('You are off this map','',`${ll}, ${ac}, ${ag}. ${inside(fix.la,fix.lo)}`);
- const k=cell(fix.x,fix.y),s=SL[k];
+ const k=cell(fix.x,fix.y),s=SL[k]/100;
  if(fix.acc>150)return say('Your position is too rough to rate','',`${ll}, ${ac}, ${ag}. Get a clear view of the sky, and check that Precise Location is on.`,'#a81d13');
  const w=worst(fix.x,fix.y,fix.acc);
- say(old?'Old position, waiting for GPS':w===2?'You: possible start zone here':w===1?'You: could be hit from above':'You: no exposure found by this model',`${Math.round(s)}° slope${s<5?'':', facing '+AN[Math.round(AS[k]/45)%8]}, ${fmt(at(fix.x,fix.y)*FT)} ft`,`${ll}, ${ac}, ${ag}.${w?'':' This does not mean the spot is safe.'}`,old||w===2?'#a81d13':w===1?'#8a5200':'')}
+ say(old?'Old position, waiting for GPS':w===2?'You: possible start zone here':w===1?'You: could be hit from above':'You: no exposure found by this model',`${Math.round(s)}° slope${s<5?'':', facing '+AN[Math.round(AS[k]/100/45)%8]}, ${fmt(at(fix.x,fix.y)*FT)} ft`,`${ll}, ${ac}, ${ag}.${w?'':' This does not mean the spot is safe.'}`,old||w===2?'#a81d13':w===1?'#8a5200':'')}
 function got(p){const c=p.coords,[x,y]=toXY(c.latitude,c.longitude),first=!fix;fix={x,y,la:c.latitude,lo:c.longitude,acc:c.accuracy,t:p.timestamp>1e12?p.timestamp:Date.now(),on:inB(x,y)};drawRing();if(fix.on&&(first||follow))center();fixText();dirty=true}
 function bad(e){if(e.code===1){stop();showFix=false;say('Location is turned off for this app','','On iPhone: Settings, Privacy & Security, Location Services, Safari Websites. Choose While Using and turn on Precise Location. Then tap Find me again.','#a81d13')}
  else if(!fix)say('Waiting for GPS','','No position yet. Get a clear view of the sky. The first fix without signal can take a few minutes.')}
@@ -329,13 +331,14 @@ let metas=[],db=null;
 const openDb=()=>db||(db=new Promise((ok,no)=>{const q=indexedDB.open('jp-areas',1);q.onupgradeneeded=()=>{q.result.createObjectStore('meta',{keyPath:'id'});q.result.createObjectStore('data',{keyPath:'id'})};q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)}));
 async function dbDo(store,mode,f){const d=await openDb();return new Promise((ok,no)=>{const t=d.transaction(store,mode),q=f(t.objectStore(store));t.oncomplete=()=>ok(q&&q.result);t.onerror=t.onabort=()=>no(t.error||Error('Storage failed'))})}
 async function loadMeta(){try{metas=await dbDo('meta','readonly',s=>s.getAll())}catch(e){metas=[]}}
-function useArea(a){AREA=a;X0=a.X0;Y0=a.Y0;LON0=a.LON0;ROAD=null;ROADS=a.roads;TRAILS=a.trails;PLACES=a.places;Z=new Float32Array(W*H);SL=new Float32Array(W*H);AS=new Float32Array(W*H);ST=new Uint8Array(W*H);RU=new Uint8Array(W*H);
- for(let i=0;i<W*H;i++){Z[i]=a.z[i]/10;ST[i]=a.m[i]&1;RU[i]=a.m[i]>>1&1}slopes();
+const dims=a=>[a.W||1113,a.H||888],mi=n=>(Math.round(n*C/1609.344*2)/2).toString();
+function useArea(a){AREA=a;[W,H]=dims(a);setup();X0=a.X0;Y0=a.Y0;LON0=a.LON0;ROAD=null;ROADS=a.roads;TRAILS=a.trails;PLACES=a.places;Z=new Float32Array(W*H);SL=new Uint16Array(W*H);AS=new Uint16Array(W*H);ST=new Uint8Array(W*H);RU=new Uint8Array(W*H);
+ const pk=a.m.length<W*H;for(let i=0;i<W*H;i++){const m=pk?a.m[i>>2]>>(i&3)*2:a.m[i];Z[i]=a.z[i]/10;ST[i]=m&1;RU[i]=m>>1&1}a.z=a.m=null;slopes();
  $('aname').textContent=a.name;V.pass=[cx,cz,2600,2600,4200];document.querySelector('[data-v=pass]').textContent='Center';document.querySelector('[data-v=th]').remove();document.querySelector('[data-v=butler]').remove();
  $('src').textContent=(a.roads.length+a.trails.length?'Roads, trails and names are from the USGS National Map, simplified, and follow summer alignments. Winter tracks differ, and some lines may be missing or out of date.':'This area has no road or trail lines.')+` Saved ${new Date(a.t).toLocaleDateString()}.`}
 // Transverse Mercator, the same formulas as toXY, returning easting and northing
 function proj(la,lo,l0){const o=[X0,Y0,LON0];X0=0;Y0=0;LON0=l0;const [x,y]=toXY(la,lo);[X0,Y0,LON0]=o;return [x,-y]}
-function inside(la,lo){const m=metas.find(a=>{const [e,n]=proj(la,lo,a.LON0);return inB(e-a.X0,a.Y0-n)});return m?`You are inside your saved area "${m.name}". Open Areas to switch.`:'Open Areas to switch maps or save one for this place.'}
+function inside(la,lo){const m=metas.find(a=>{const [e,n]=proj(la,lo,a.LON0);const [w,h]=dims(a),x=e-a.X0,y=a.Y0-n;return x>0&&y>0&&x<w*C&&y<h*C});return m?`You are inside your saved area "${m.name}". Open Areas to switch.`:'Open Areas to switch maps or save one for this place.'}
 function tiff(buf){const v=new DataView(buf),le=v.getUint16(0)===0x4949;if(!le||v.getUint16(2,true)!==42)throw Error('USGS did not return elevation data');
  let p=v.getUint32(4,true);const t={},n=v.getUint16(p,true),sz={1:1,2:1,3:2,4:4,11:4,12:8};
  for(let i=0;i<n;i++){const q=p+2+i*12,id=v.getUint16(q,true),ty=v.getUint16(q+2,true),c=v.getUint32(q+4,true),b=sz[ty];if(!b)continue;const o=b*c>4?v.getUint32(q+8,true):q+8;t[id]=[];for(let k=0;k<Math.min(c,20000);k++)t[id].push(ty===3?v.getUint16(o+k*2,true):ty===4?v.getUint32(o+k*4,true):ty===12?v.getFloat64(o+k*8,true):v.getUint8(o+k))}
@@ -345,32 +348,36 @@ function tiff(buf){const v=new DataView(buf),le=v.getUint16(0)===0x4949;if(!le||
  return {w,h,a,px:t[33550],tie:t[33922]}}
 function thin(p,tol){if(p.length<3)return p;const [a,b]=[p[0],p[p.length-1]],L=Math.hypot(b[0]-a[0],b[1]-a[1]);let m=0,k=0;for(let i=1;i<p.length-1;i++){const d=L?Math.abs((b[0]-a[0])*(a[1]-p[i][1])-(a[0]-p[i][0])*(b[1]-a[1]))/L:Math.hypot(p[i][0]-a[0],p[i][1]-a[1]);if(d>m){m=d;k=i}}return m>tol?thin(p.slice(0,k+1),tol).slice(0,-1).concat(thin(p.slice(k),tol)):[a,b]}
 const wait=(url,o,ms)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);return fetch(url,{...o,signal:c.signal}).then(async r=>{if(!r.ok)throw Error('Server answered '+r.status);return r}).finally(()=>clearTimeout(t))};
-async function lines(a){const w=a.LON0===-111?26912:26913,root='https://carto.nationalmap.gov/arcgis/rest/services/',box=[a.X0,a.Y0-H*C,a.X0+W*C,a.Y0].join();let bad=0;
- const ask=async(layer,f)=>{for(let k=0;k<2;k++)try{const j=await(await wait(root+layer+'/query?'+new URLSearchParams({where:'1=1',geometry:box,geometryType:'esriGeometryEnvelope',inSR:w,outSR:w,outFields:f,returnGeometry:true,geometryPrecision:0,maxAllowableOffset:8,f:'json'}),{},40000)).json();if(!j.features)throw 0;return j.features}catch(e){}bad++;return []};
+async function lines(a){const W=a.W,H=a.H,inB=(x,y)=>x>=C/2&&y>=C/2&&x<=(W-.5)*C&&y<=(H-.5)*C,w=a.LON0===-111?26912:26913,root='https://carto.nationalmap.gov/arcgis/rest/services/',box=[a.X0,a.Y0-H*C,a.X0+W*C,a.Y0].join();let bad=0;
+ const ask=async(layer,f)=>{const all=[];for(let pg=0;pg<12;pg++){let j=null;for(let k=0;k<2&&!j;k++)try{j=await(await wait(root+layer+'/query?'+new URLSearchParams({where:'1=1',orderByFields:'OBJECTID',resultOffset:all.length,resultRecordCount:2000,geometry:box,geometryType:'esriGeometryEnvelope',inSR:w,outSR:w,outFields:f,returnGeometry:true,geometryPrecision:0,maxAllowableOffset:8,f:'json'}),{},60000)).json();if(!j.features)j=null}catch(e){j=null}if(!j){bad++;return all}all.push(...j.features);if(!j.exceededTransferLimit||!j.features.length)return all}bad++;return all};
  // USGS National Map: 29 to 32 highways to local roads, 35 four-wheel-drive roads, 37 trails, geonames 5 landforms
  const [names,...sets]=await Promise.all([ask('geonames/MapServer/5','*'),...[29,30,31,32,35,37].map(n=>ask('transportation/MapServer/'+n,'OBJECTID'))]);
  sets.forEach((fs,i)=>{const to=i===5?a.trails:a.roads;for(const f of fs)for(const p of(f.geometry&&f.geometry.paths)||[]){let run=[];const end=()=>{if(run.length>1)to.push(thin(run,8).map(q=>q.map(Math.round)));run=[]};for(const g of p){const q=[g[0]-a.X0,a.Y0-g[1]];inB(...q)?run.push(q):end()}end()}});
  const pl=[];for(const f of names){const n=f.attributes.gaz_name||f.attributes.GAZ_NAME;if(!n||/continental divide/i.test(n)||pl.some(p=>p[0]===n))continue;const g=f.geometry||{},q=(g.points||[[g.x,g.y]]).map(p=>[p[0]-a.X0,a.Y0-p[1]]).find(p=>inB(...p));if(q)pl.push([String(n).slice(0,40),Math.round(q[0]),Math.round(q[1]),/ (pass|saddle|gap)$/i.test(n)?1:0,a.z[(q[1]/C|0)*W+(q[0]/C|0)]])}
- pl.sort((p,q)=>q[3]-p[3]||q[4]-p[4]);a.places=pl.slice(0,24).map(p=>p.slice(0,4));return !bad}
+ pl.sort((p,q)=>q[3]-p[3]||q[4]-p[4]);a.places=pl.slice(0,Math.min(90,Math.round(24*Math.max(1,W*H/988344)))).map(p=>p.slice(0,4));return !bad}
 const say2=(t,bad)=>{$('amsg').textContent=t;$('amsg').style.color=bad?'#a81d13':''};let busy=false;
 async function saveArea(){if(busy)return;const [la,lo]=ctr;if(la<37||la>41||lo<-109.05||lo>-102.05)return say2('Move the red box inside Colorado first.',1);
- busy=true;$('asave').disabled=true;const l0=lo<-108?-111:-105,z=l0===-111?26912:26913,[e,n]=proj(la,lo,l0),x0=Math.round(e-W*C/2),y0=Math.round(n+H*C/2);
- const a={id:'a'+Date.now(),name:$('anew').value.trim()||`Area ${la.toFixed(2)}, ${lo.toFixed(2)}`,LON0:l0,X0:x0,Y0:y0,la,lo,t:Date.now(),roads:[],trails:[],places:[]};a.box=[la-.043,lo-.071,la+.043,lo+.071].map(v=>v.toFixed(4)).join();
- try{say2('Downloading elevation from USGS, about 4 MB.');
-  const t=tiff(await(await wait('https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?'+new URLSearchParams({bbox:[x0,y0-H*C,x0+W*C,y0].join(),bboxSR:z,imageSR:z,size:W+','+H,format:'tiff',pixelType:'F32',interpolation:'RSP_BilinearInterpolation',f:'image'}),{},90000)).arrayBuffer());
-  if(t.w!==W||t.h!==H||!t.tie||Math.abs(t.tie[3]-x0)>2||Math.abs(t.tie[4]-y0)>2||Math.abs(t.px[0]-C)>.01)throw Error('USGS returned a different area than requested');
-  for(const q of t.a)if(!(q>900&&q<4500))throw Error('Elevation data has gaps here');
-  a.z=Uint16Array.from(t.a,q=>Math.round(q*10));
-  say2('Working out avalanche terrain.');const f=Float32Array.from(a.z,q=>q/10);
-  a.m=await new Promise((ok,no)=>{const w=new Worker('model.js');w.onmessage=m=>{ok(m.data);w.terminate()};w.onerror=()=>{no(Error('The terrain model failed'));w.terminate()};w.postMessage({z:f,W,H,C},[f.buffer])});
+ busy=true;$('asave').disabled=true;const l0=lo<-108?-111:-105,z=l0===-111?26912:26913,[e,n]=proj(la,lo,l0),[W,H]=want(),x0=Math.round(e-W*C/2),y0=Math.round(n+H*C/2);
+const a={id:'a'+Date.now(),name:$('anew').value.trim()||`Area ${la.toFixed(2)}, ${lo.toFixed(2)}`,LON0:l0,X0:x0,Y0:y0,W,H,la,lo,t:Date.now(),roads:[],trails:[],places:[]};
+ let lock=null;try{lock=await navigator.wakeLock.request('screen')}catch(e){}
+ try{a.z=new Uint16Array(W*H);const nx=Math.ceil(W/1200),ny=Math.ceil(H/1200),jobs=[];for(let j=0;j<ny;j++)for(let i=0;i<nx;i++)jobs.push([Math.floor(W*i/nx),Math.floor(H*j/ny),Math.floor(W*(i+1)/nx),Math.floor(H*(j+1)/ny)]);
+  const tot=jobs.length;let done=0;const tell=()=>say2(`Downloading elevation from USGS, part ${Math.min(done+1,tot)} of ${tot}. Keep the app open.`);tell();
+  const part=async([i0,j0,i1,j1])=>{const w=i1-i0,h=j1-j0,px=x0+i0*C,py=y0-j0*C,url='https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?'+new URLSearchParams({bbox:[px,py-h*C,px+w*C,py].join(),bboxSR:z,imageSR:z,size:w+','+h,format:'tiff',pixelType:'F32',interpolation:'RSP_BilinearInterpolation',f:'image'});
+   let t;for(let k=0;;k++)try{t=tiff(await(await wait(url,{},90000)).arrayBuffer());break}catch(e){if(k>1)throw e;await new Promise(q=>setTimeout(q,1500))}
+   if(t.w!==w||t.h!==h||!t.tie||Math.abs(t.tie[3]-px)>2||Math.abs(t.tie[4]-py)>2||Math.abs(t.px[0]-C)>.01)throw Error('USGS returned a different area than requested');
+   for(let y=0;y<h;y++)for(let x=0;x<w;x++){const q=t.a[y*w+x];if(!(q>900&&q<4500))throw Error('Elevation data has gaps here');a.z[(j0+y)*W+i0+x]=Math.round(q*10)}done++;if(done<tot)tell()};
+  const run=async()=>{while(jobs.length)await part(jobs.shift())};await Promise.all([run(),run(),run()]);
+  say2('Working out avalanche terrain.'+(W*H>4e6?' This can take a minute or two for a large area.':'')+' Keep the app open.');const f=Float32Array.from(a.z,q=>q/10);
+  const m=await new Promise((ok,no)=>{const w=new Worker('model.js');w.onmessage=m=>{ok(m.data);w.terminate()};w.onerror=()=>{no(Error('The terrain model failed, possibly from low memory. Try a smaller area'));w.terminate()};w.postMessage({z:f,W,H,C},[f.buffer])});
+  a.m=new Uint8Array(Math.ceil(W*H/4));for(let i=0;i<W*H;i++)a.m[i>>2]|=m[i]<<(i&3)*2;
   say2('Adding roads, trails and names.');a.osm=await lines(a);
-  await dbDo('data','readwrite',s=>s.put(a));const back=await dbDo('data','readonly',s=>s.get(a.id));if(!back||back.z.length!==W*H||back.m.length!==W*H)throw Error('The phone did not keep the data');
-  const {id,name,LON0:q0,X0:qx,Y0:qy,la:qa,lo:qo,t:qt}=a;await dbDo('meta','readwrite',s=>s.put({id,name,LON0:q0,X0:qx,Y0:qy,la:qa,lo:qo,t:qt}));
+  await dbDo('data','readwrite',s=>s.put(a));const back=await dbDo('data','readonly',s=>s.get(a.id));if(!back||back.z.length!==W*H||back.m.length!==a.m.length)throw Error('The phone did not keep the data');
+  const {id,name,LON0:q0,X0:qx,Y0:qy,la:qa,lo:qo,t:qt}=a;await dbDo('meta','readwrite',s=>s.put({id,name,W,H,LON0:q0,X0:qx,Y0:qy,la:qa,lo:qo,t:qt}));
   try{navigator.storage.persist()}catch(e){}await loadMeta();listAreas();$('anew').value='';say2(`Saved "${a.name}" for offline. Includes ${a.roads.length} road lines, ${a.trails.length} trail lines and ${a.places.length} names.${a.osm?'':' Some of these did not download. To retry, delete it and save again.'}`)}
  catch(e){say2('Not saved. '+(e.name==='AbortError'?'The download took too long.':e.name==='TypeError'?'Could not reach the data server. Check your signal.':e.name==='QuotaExceededError'?'This phone is out of space for the app.':e.message+'.'),1)}
- busy=false;$('asave').disabled=false}
+ try{lock&&lock.release()}catch(e){}busy=false;$('asave').disabled=false}
 const go=id=>{try{localStorage.setItem('area',id)}catch(e){return say2('This browser is blocking storage, so areas cannot be opened.',1)}location.reload()};
-function listAreas(){const ul=$('alist');ul.textContent='';for(const m of[{id:'jones',name:'Jones Pass'},...metas]){const li=document.createElement('li'),s=document.createElement('span'),o=document.createElement('button'),cur=(AREA?AREA.id:'jones')===m.id;s.textContent=m.name;o.textContent=cur?'Showing':'Open';o.disabled=cur;o.onclick=()=>go(m.id);li.append(s,o);
+function listAreas(){const ul=$('alist');ul.textContent='';for(const m of[{id:'jones',name:'Jones Pass'},...metas]){const li=document.createElement('li'),s=document.createElement('span'),o=document.createElement('button'),cur=(AREA?AREA.id:'jones')===m.id;s.textContent=m.name+` (${mi(dims(m)[0])} by ${mi(dims(m)[1])} mi)`;o.textContent=cur?'Showing':'Open';o.disabled=cur;o.onclick=()=>go(m.id);li.append(s,o);
  if(m.id!=='jones'){const d=document.createElement('button');d.textContent='Delete';let sure=false;d.onclick=async()=>{if(!sure){sure=true;d.textContent='Tap again to delete';setTimeout(()=>{sure=false;d.textContent='Delete'},4000);return}
   await dbDo('meta','readwrite',s=>s.delete(m.id));await dbDo('data','readwrite',s=>s.delete(m.id));try{localStorage.removeItem('line-'+m.id)}catch(e){}if(cur)return go('jones');await loadMeta();listAreas()};li.append(d)}ul.append(li)}}
 // Picker: USGS topo tiles in Web Mercator
@@ -380,24 +387,27 @@ const imgs=new Map();
 function drawPick(){const el=$('pick'),w=el.clientWidth,h=el.clientHeight,[x,y]=px(ctr[0],ctr[1],zm),L=x-w/2,T0=y-h/2,keep=new Set();
  for(let j=Math.floor(T0/256);j*256<T0+h;j++)for(let i=Math.floor(L/256);i*256<L+w;i++){const k=zm+'/'+j+'/'+i;keep.add(k);let m=imgs.get(k);if(!m){m=new Image();m.alt='';m.onerror=()=>{m.style.visibility='hidden';if(!navigator.onLine)say2('You are offline. Saved areas still open, but new ones need signal.',1)};m.src='https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/'+k;imgs.set(k,m);$('tiles').append(m)}m.style.transform=`translate(${Math.round(i*256-L)}px,${Math.round(j*256-T0)}px)`}
  for(const [k,m] of imgs)if(!keep.has(k)){m.remove();imgs.delete(k)}
- const mp=156543.034*Math.cos(ctr[0]*Math.PI/180)/2**zm;$('frame').style.width=W*C/mp+'px';$('frame').style.height=H*C/mp+'px'}
-const zoomTo=z=>{zm=Math.max(6,Math.min(14,z));drawPick()},jump=(la,lo,z)=>{ctr=[la,lo];zoomTo(z)};
+ const mp=156543.034*Math.cos(ctr[0]*Math.PI/180)/2**zm;const [fw,fh]=want();$('frame').style.width=fw*C/mp+'px';$('frame').style.height=fh*C/mp+'px'}
+function want(){return [$('aw').value,$('ah').value].map(v=>Math.round(v*1609.344/C))}
+function fit(top){const el=$('pick'),[fw,fh]=want();let z=top;for(;z>6;z--){const mp=156543.034*Math.cos(ctr[0]*Math.PI/180)/2**z;if(fw*C/mp<el.clientWidth*.92&&fh*C/mp<el.clientHeight*.92)break}zoomTo(z)}
+function sized(){const [w,h]=want(),n=w*h/1e6;$('awt').textContent=`Width ${$('aw').value} mi`;$('aht').textContent=`Height ${$('ah').value} mi`;if(!busy)say2(`Downloads about ${Math.round(n*4)} MB and uses about ${Math.max(1,Math.round(n*2.4))} MB on your phone.${n>4?' Use Wi-Fi. Large areas also open more slowly.':''}`)}
+const zoomTo=z=>{zm=Math.max(6,Math.min(14,z));drawPick()};for(const i of['aw','ah'])$(i).oninput=()=>{sized();if(zm>8)fit(Math.min(zm+1,12));else drawPick()};
 {const el=$('pick'),P=new Map();let d0=0;el.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;el.setPointerCapture(e.pointerId);P.set(e.pointerId,[e.clientX,e.clientY]);d0=0});
  el.addEventListener('pointermove',e=>{const o=P.get(e.pointerId);if(!o)return;const n=[e.clientX,e.clientY];P.set(e.pointerId,n);if(P.size===1){const [x,y]=px(ctr[0],ctr[1],zm);ctr=un(x-n[0]+o[0],y-n[1]+o[1],zm);drawPick()}else if(P.size===2){const [a,b]=[...P.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(!d0)d0=d;else if(d/d0>1.5){d0=d;zoomTo(zm+1)}else if(d/d0<.67){d0=d;zoomTo(zm-1)}}});
  for(const t of['pointerup','pointercancel'])el.addEventListener(t,e=>{P.delete(e.pointerId);d0=0});let wt=0;el.addEventListener('wheel',e=>{e.preventDefault();if(Date.now()-wt<180)return;wt=Date.now();zoomTo(zm+(e.deltaY<0?1:-1))},{passive:false})}
 $('aspot').append(new Option('Jump to a place',''),...SPOTS.map((s,i)=>new Option(s[0],i)));
-$('aspot').onchange=e=>{const s=SPOTS[e.target.value];if(!s)return;jump(s[1],s[2],11);$('anew').value=s[0]};
+$('aspot').onchange=e=>{const s=SPOTS[e.target.value];if(!s)return;ctr=[s[1],s[2]];fit(11);$('anew').value=s[0]};
 $('zin').onclick=()=>zoomTo(zm+1);$('zout').onclick=()=>zoomTo(zm-1);$('asave').onclick=saveArea;
-$('ahere').onclick=()=>{say2('Finding your location.');navigator.geolocation?navigator.geolocation.getCurrentPosition(p=>{jump(p.coords.latitude,p.coords.longitude,11);say2('Centered on your location.')},()=>say2('Could not get your location.',1),{enableHighAccuracy:true,timeout:30000}):say2('No location access here.',1)};
-$('aopen').onclick=()=>{$('areas').hidden=false;listAreas();drawPick();$('aclose').focus()};const closeA=()=>{$('areas').hidden=true;$('aopen').focus()};$('aclose').onclick=closeA;$('areas').addEventListener('keydown',e=>{if(e.key==='Escape')closeA()});new ResizeObserver(()=>{if(!$('areas').hidden)drawPick()}).observe($('pick'));
+$('ahere').onclick=()=>{say2('Finding your location.');navigator.geolocation?navigator.geolocation.getCurrentPosition(p=>{ctr=[p.coords.latitude,p.coords.longitude];fit(11);say2('Centered on your location.')},()=>say2('Could not get your location.',1),{enableHighAccuracy:true,timeout:30000}):say2('No location access here.',1)};
+$('aopen').onclick=()=>{$('areas').hidden=false;listAreas();sized();drawPick();$('aclose').focus()};const closeA=()=>{$('areas').hidden=true;$('aopen').focus()};$('aclose').onclick=closeA;$('areas').addEventListener('keydown',e=>{if(e.key==='Escape')closeA()});new ResizeObserver(()=>{if(!$('areas').hidden)drawPick()}).observe($('pick'));
 
 (async()=>{legend();try{
  if(!window.THREE||!THREE.OrbitControls)throw Error('The 3D library did not load');
- await loadMeta();let want=null;try{want=localStorage.getItem('area')}catch(e){}
+ await loadMeta();let want=null,stuck='';try{want=localStorage.getItem('area');if(want&&want!=='jones'){if(localStorage.getItem('opening')===want){stuck=(metas.find(m=>m.id===want)||{}).name||'The last area';want=null;localStorage.removeItem('opening');localStorage.setItem('area','jones')}else localStorage.setItem('opening',want)}}catch(e){}
  if(want&&want!=='jones'){const a=await dbDo('data','readonly',s=>s.get(want)).catch(()=>null);if(a)useArea(a)}
- if(!AREA){const z=await get('elevation.json',0,0,1680460),x=await get('exposure.json',1321706,0,1680460);$('pct').textContent='Drawing the terrain';await new Promise(r=>setTimeout(r,30));decode(z,x)}
+ if(!AREA){setup();const z=await get('elevation.json',0,0,1680460),x=await get('exposure.json',1321706,0,1680460);$('pct').textContent='Drawing the terrain';await new Promise(r=>setTimeout(r,30));decode(z,x)}
  try{const s=JSON.parse(localStorage.getItem(lineKey()));if(Array.isArray(s))drawn=s.filter(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)&&inB(p[0],p[1]))}catch(e){}
- build();paint();$('load').remove();route();new ResizeObserver(()=>route()).observe($('prof').parentNode);window.__t={tiff,proj,sideAngle,poleAngle,upFrom,toXY,cam,ctl,read,pick,at,latlon,SL,ST,RU,Z}
+ build();paint();$('load').remove();route();setTimeout(()=>{try{localStorage.removeItem('opening')}catch(e){}},4000);if(stuck)say(`"${stuck}" did not finish opening`,'','Showing Jones Pass instead. Open it again from Areas. If this repeats, save a smaller area.','#a81d13');new ResizeObserver(()=>route()).observe($('prof').parentNode);window.__t={get W(){return W},get H(){return H},get T(){return T},tiff,proj,sideAngle,poleAngle,upFrom,toXY,cam,ctl,read,pick,at,latlon,SL,ST,RU,Z}
 }catch(e){$('load').firstChild.textContent='The map could not load';$('pct').textContent=e.message+'. Check your connection and reload. The map needs WebGL.'}})();
 }
 </script></body></html>
