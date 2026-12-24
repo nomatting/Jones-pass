@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
-<title>Colorado 3D terrain</title>
+<title>AvyDar</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-180.png">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Jones Pass"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="AvyDar"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#ffffff">
 <style>
 @font-face{font-family:Barlow;font-weight:500;font-display:swap;src:url(barlow-500.woff2) format('woff2')}
 @font-face{font-family:Barlow;font-weight:600;font-display:swap;src:url(barlow-600.woff2) format('woff2')}
@@ -91,6 +91,7 @@ footer{grid-template-columns:minmax(0,1fr);padding:8px 12px;max-height:44vh}#leg
 <section><h2 id="rt"></h2><p class="sub" id="rs"></p><canvas id="prof" aria-label="Elevation profile, colored by avalanche exposure"></canvas>
 <div class="row"><button id="draw" aria-pressed="false">Draw a line</button><button id="undo" disabled>Undo point</button><button id="road" disabled>Show road</button></div></section>
 <details><summary>How this was made, and what it misses</summary>
+<p><b>AvyDar</b> estimates avalanche terrain from the shape of the ground. It does not detect avalanches or measure the snow.</p>
 <p><b>Source.</b> USGS 3DEP elevation, sampled at 10 m. <span id="src">Road and trail lines are US Forest Service data, simplified, and follow summer alignments. Winter tracks differ. Place names are USGS. The trailhead marker is approximate.</span></p>
 <p><b>Possible start zones (red).</b> Ground of 28° to 60°, in patches of about 800 m² or more. The cutoff sits a little under the usual 30° because 10 m data smooths out short steep rolls.</p>
 <p><b>Possible runout (amber).</b> Ground a slide could reach moving downhill from a red area, stopping where the line back to the start flattens to 22°. This is an estimate, not an observed avalanche path, and it has not been checked against CAIC accident records or an ATES map. Very large slides can run farther.</p>
