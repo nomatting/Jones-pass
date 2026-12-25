@@ -107,9 +107,15 @@ footer .row{margin-top:5px;flex-wrap:nowrap}footer .row button{min-height:38px;p
 footer{grid-template-columns:minmax(0,1fr);padding:8px 12px;max-height:44vh}#legend{font-size:13px;padding:6px 8px}#prof{height:40px}.big{font-size:19px}#modes button{padding:0 9px;font-size:14px}.tabs{gap:4px}footer{max-height:38vh}footer .row{margin-top:6px;flex-wrap:nowrap}footer .row button{padding:0 9px;font-size:14px}#legend p{display:none}
 .rin{font:500 16px Barlow,system-ui,sans-serif;width:100%;min-height:44px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:#fff;color:var(--ink)}.wxd .row{margin-top:8px}.wxd .main{background:var(--go);color:#fff;border-color:var(--go)}.wxd label{display:block;font-weight:600;font-size:15px;margin-top:10px}.wxd li.rt{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.wxd li.rt div{flex:1 1 150px;overflow-wrap:anywhere}
 #fsec{border-radius:12px;padding:9px 12px;background:#dfe7ee;grid-column:1/-1}#fsec[hidden]{display:none}#fsec b{display:block;font-size:21px;line-height:1.15}#fsec p{margin:3px 0 0;font-size:15px;line-height:1.3}#fsec.on{background:#d5e6fb}#fsec.off{background:#a81d13;color:#fff}#fsec.dim{background:#ffe9b8}#fsec button{min-height:42px;color:var(--ink);background:#fff!important}.trk #rsec{display:none}
+#app>header #topm{order:1;width:34px;min-height:30px;height:30px;padding:0;display:grid;place-items:center;flex:none;position:relative}#topm::after{content:"";position:absolute;inset:-8px -10px}
+#modes{order:1}#app>header #topm{order:2}#app>header #caic,#cinfo,.warn{order:3}
+@media(max-width:700px){#app>header #topm{order:1}#modes{order:2}}
+#topb{position:absolute;z-index:5;right:calc(14px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));height:32px;min-height:0;padding:0 7px;display:flex;gap:7px;align-items:center;background:#ffffffa6;border:1px solid #ffffffb3;border-radius:9px}#topb[hidden]{display:none}#topb::before{content:"";position:absolute;inset:-8px}#tlev{min-width:20px;height:20px;border-radius:4px;border:1.5px solid #14273a;display:grid;place-items:center;font-size:13px;line-height:1;background:#dfe5ea}
+#app:has(#off:not(:disabled)) #topb::after{content:"";position:absolute;right:-4px;top:-4px;width:11px;height:11px;border-radius:50%;background:var(--go);border:2px solid #fff}
+.tidy>header,.tidy #legend,.tidy .tools,.tidy .pop{display:none!important}
 </style></head><body>
 <div id="app">
-<header><h1 id="aname">Jones Pass</h1><button id="aopen">Areas</button><button id="off" disabled>Saving for offline</button>
+<header><h1 id="aname">Jones Pass</h1><button id="aopen">Areas</button><button id="off" disabled>Saving for offline</button><button id="topm" aria-label="Hide the top panel and icons" title="Hide"><svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg></button>
 <div class="tabs" id="modes" role="group" aria-label="Shading">
 <button data-m="ava" aria-pressed="true">Avalanche</button><button data-m="slope" aria-pressed="false">Slope angle</button><button data-m="aspect" aria-pressed="false">Aspect</button><button data-m="plain" aria-pressed="false">Plain</button></div>
 <button id="caic" aria-expanded="false" aria-controls="cinfo"><span id="clev" aria-hidden="true">?</span><span id="ctxt">Checking the CAIC danger rating</span></button><div id="cinfo" hidden></div>
@@ -128,6 +134,7 @@ footer{grid-template-columns:minmax(0,1fr);padding:8px 12px;max-height:44vh}#leg
 <div id="lmenu" class="pop" role="group" aria-label="Map layer" hidden><button data-b="topo" aria-pressed="true">Topography</button><button data-b="sat" aria-pressed="false">Satellite photo</button><p id="lmsg" role="status"></p><button id="shp">Sharpen a spot</button><button id="shpx" hidden>Add extra-sharp photo</button><p id="smsg" role="status"></p></div>
 <div id="load"><b>Loading elevation data</b><span id="pct">Starting</span></div></div>
 <div id="bar"></div>
+<button id="topb" hidden><b id="tlev">?</b><svg viewBox="0 0 24 24" width="17" height="17" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button>
 <footer id="info">
 <section id="fsec" hidden role="status"><b id="fh"></b><p id="ft"></p><p id="fn"></p><div class="row"><button id="fq" hidden>Quiet</button><button id="fs">Test sound</button><button id="fx">Stop</button></div></section>
 <section aria-live="polite"><div class="pthead"><h2 id="pt">Tap the terrain to read a point</h2><button id="fold" aria-expanded="true" aria-controls="info">Hide</button></div><div class="big" id="pv"></div><p class="sub" id="ps">Drag to rotate, pinch to zoom, two fingers to move.</p></section>
@@ -156,7 +163,7 @@ footer{grid-template-columns:minmax(0,1fr);padding:8px 12px;max-height:44vh}#leg
 <p><b>Weather and snow.</b> The forecast is from the National Weather Service, for one point on high ground near the middle of the map. Measured snow is from USDA SNOTEL stations within 25 miles. The weather signs use simple cutoffs: 6 inches of measured depth gain in 24 hours or 12 in 72, 0.6 inches of added water in 24 hours, 6 inches of forecast snow in 24 hours or 10 in 48, 15 mph wind, temperatures above freezing, a 15°F jump in daytime highs, or a strong temperature difference through thin snow. They cannot see weak layers and never replace the CAIC forecast. The last download is kept for offline use.</p>
 <p><b>Slope meter.</b> Uses the phone's tilt sensor, not the map, and works offline. Expect an error of a couple of degrees, more if you are not looking straight across the slope. From directly above or below you only get a rough average, which can hide steeper sections. Take readings from a spot that is not on or below the slope. The camera picture is not recorded or sent anywhere.</p>
 <p><b>In the field.</b> Treat this as a backup to a dedicated navigation app and a paper map. It does not know today's danger. Carry a beacon, shovel and probe with partners who know how to use them.</p>
-<p>Version <span id="ver">68c1ace528</span></p></details>
+<p>Version <span id="ver">125b6fe763</span></p></details>
 </footer></div>
 <div id="areas" role="dialog" aria-modal="true" aria-label="Areas" hidden>
 <div id="atop"><header><h2>Saved areas</h2><button id="aclose">Close</button></header><ul id="alist"></ul></div>
@@ -416,7 +423,7 @@ function latlon(x,y){const E=X0+x-5e5,N=Y0-y,k=.9996,a=6378137,e=.00669438002290
  const la=p-n*Math.tan(p)/R*(D*D/2-(5+3*t+10*cc-4*cc*cc-9*ep)*D**4/24),lo=(D-(1+2*t+cc)*D**3/6)/c;return [la*180/Math.PI,LON0+lo*180/Math.PI]}
 const fmt=n=>Math.round(n).toLocaleString('en-US');
 function read(p){pin=p;showFix=false;const k=cell(p[0],p[1]),s=SL[k]/100,l=latlon(p[0],p[1]);
- const fn=fineNote(p[0],p[1]),hid=fn&&!ST[k]&&fineSlope(p[0],p[1])[1]>=30;$('pt').textContent=ST[k]?'Could start a slide':hid?'Steep ground here, too small for the model to color':RU[k]?'Could be hit from above':'No exposure found by this model';$('pt').style.color=ST[k]?'#a81d13':RU[k]?'#8a5200':'';
+ const fn=fineNote(p[0],p[1]),hid=fn&&!ST[k]&&fineSlope(p[0],p[1])[1]>=30;$('pt').textContent=ST[k]?'Could start a slide':hid?'Steep ground here, too small for the model to color':RU[k]?'Could be hit from above':'No exposure found. That does not mean safe';$('pt').style.color=ST[k]?'#a81d13':RU[k]?'#8a5200':'';
  $('pv').textContent=`${Math.round(s)}° slope${s<5?'':', facing '+AN[Math.round(AS[k]/100/45)%8]}, ${fmt(at(p[0],p[1])*FT)} ft`;
  $('ps').textContent=`${l[0].toFixed(5)}, ${l[1].toFixed(5)}${ST[k]||RU[k]?'':'. This does not mean the spot is safe.'}${ST[k]||RU[k]?'.':''}${fn}`;if(hid)$('pt').style.color='#a81d13';spotText();windSpot();dirty=true}
 
@@ -453,7 +460,7 @@ function fixText(){if(!showFix||!fix)return;const age=Math.round((Date.now()-fix
  const k=cell(fix.x,fix.y),s=SL[k]/100;
  if(fix.acc>150)return say('Your position is too rough to rate','',`${ll}, ${ac}, ${ag}. Get a clear view of the sky, and check that Precise Location is on.`,'#a81d13');
  const w=worst(fix.x,fix.y,fix.acc);
- say(old?'Old position, waiting for GPS':w===2?'You: possible start zone here':w===1?'You: could be hit from above':'You: no exposure found by this model',`${Math.round(s)}° slope${s<5?'':', facing '+AN[Math.round(AS[k]/100/45)%8]}, ${fmt(at(fix.x,fix.y)*FT)} ft`,`${ll}, ${ac}, ${ag}.${w?'':' This does not mean the spot is safe.'}${fineNote(fix.x,fix.y)}`,old||w===2?'#a81d13':w===1?'#8a5200':'')}
+ say(old?'Old position, waiting for GPS':w===2?'You: possible start zone here':w===1?'You: could be hit from above':'You: no exposure found. That does not mean safe',`${Math.round(s)}° slope${s<5?'':', facing '+AN[Math.round(AS[k]/100/45)%8]}, ${fmt(at(fix.x,fix.y)*FT)} ft`,`${ll}, ${ac}, ${ag}.${w?'':' This does not mean the spot is safe.'}${fineNote(fix.x,fix.y)}`,old||w===2?'#a81d13':w===1?'#8a5200':'')}
 function got(p){const c=p.coords,[x,y]=toXY(c.latitude,c.longitude),first=!fix;fix={x,y,la:c.latitude,lo:c.longitude,acc:c.accuracy,t:p.timestamp>1e12?p.timestamp:Date.now(),on:inB(x,y)};drawRing();if(fix.on&&(first||follow))center();fixText();trkFix();dirty=true}
 function bad(e){if(e.code===1){stop();showFix=false;say('Location is turned off for this app','','On iPhone: Settings, Privacy & Security, Location Services, Safari Websites. Choose While Using and turn on Precise Location. Then tap Find me again.','#a81d13')}
  else if(!fix)say('Waiting for GPS','','No position yet. Get a clear view of the sky. The first fix without signal can take a few minutes.')}
@@ -466,6 +473,9 @@ setInterval(fixText,1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){dirty=true;if(watch!==null)start()}});
 $('gl').addEventListener('webglcontextrestored',()=>{if(tex)tex.needsUpdate=true;dirty=true});
 
+// ---- Tuck away everything at the top
+function tidy(on,quiet){$('app').classList.toggle('tidy',on);$('topb').hidden=!on;if(on&&ctl){stopAim();popUp('')}try{localStorage.setItem('tidy',on?1:'')}catch(e){}if(ctl)size();dirty=true;if(!quiet)(on?$('topb'):$('topm')).focus({preventScroll:true})}
+$('topm').onclick=()=>tidy(true);$('topb').onclick=()=>tidy(false);
 // ---- Routes: saved as latitude and longitude, so they open in any area that covers them
 let routes=[],cur=null,trk=null;try{routes=JSON.parse(localStorage.getItem('routes'))||[]}catch(e){}if(!Array.isArray(routes))routes=[];
 const putRoutes=()=>{try{localStorage.setItem('routes',JSON.stringify(routes));return true}catch(e){return false}},curKey=()=>'cur-'+lineKey(),setCur=c=>{cur=c;try{c?localStorage.setItem(curKey(),JSON.stringify(c)):localStorage.removeItem(curKey())}catch(e){}};
@@ -563,7 +573,7 @@ addEventListener('hashchange',()=>{if(/[#&]r=/.test(location.hash)&&ctl)bootRout
   const look=()=>{if(!document.hidden&&navigator.onLine)reg.update().catch(()=>{})};document.addEventListener('visibilitychange',look);addEventListener('online',look);setInterval(look,6e5);await navigator.serviceWorker.ready;
   const need=await(await fetch('files.json')).json(),miss=[];for(const f of need)if(!await caches.match(new URL(f,location.href).href))miss.push(f);
   if(miss.length)throw Error(miss.join());let kept=false;try{kept=await navigator.storage.persist()}catch(e){}
-  if(!upd){o.textContent='Saved for offline';o.className='ok'}}catch(e){o.textContent='Not saved for offline yet';}})();
+  if(!upd){o.textContent='Saved for offline';o.className='ok'}}catch(e){o.textContent='Not saved offline';}})();
 
 // ---- Slope meter. u is "up" in the phone's own axes (x right, y toward the top edge, z out of the screen)
 const D=Math.PI/180;let u=null,side=true,held=false,stream=null,on=false,cal=0,step=0,first=0,recent=[],ticket=0;
@@ -689,7 +699,7 @@ const contourFt=(w,h)=>Math.max(w,h)>1780?400:Math.max(w,h)>1200?200:100;
 async function loadRelief(){const p=await dbDo('data','readonly',s=>s.get((AREA?AREA.id:'jones')+'-relief')).catch(()=>null);if(!p)return null;const m=new Image();m.src=URL.createObjectURL(new Blob([p.buf],{type:'image/jpeg'}));await m.decode();return m}
 // areas saved before this was standard, and the built-in one, fetch their relief the first time they are open online
 let reliefTry=false;async function autoRelief(){if(relief||reliefTry||!navigator.onLine||!Z)return;reliefTry=true;const o=$('off'),was=[o.textContent,o.className];
- try{await makeRelief(here(),Z,1,p=>{if(o.disabled)o.textContent=`Sharpening map, ${p}%`});relief=await loadRelief();if(relief){if(!sat)sizeTex();paint();legend()}}catch(e){setTimeout(()=>{reliefTry=false},6e4)}
+ try{await makeRelief(here(),Z,1,p=>{if(o.disabled)o.textContent=`Sharpening ${p}%`});relief=await loadRelief();if(relief){if(!sat)sizeTex();paint();legend()}}catch(e){setTimeout(()=>{reliefTry=false},6e4)}
  if(o.disabled){o.textContent='Saved for offline';o.className=was[1]||'ok'}}
 async function loadPhoto(){const p=await dbDo('data','readonly',s=>s.get(photoId())).catch(()=>null);if(!p)return null;const m=new Image();m.src=URL.createObjectURL(new Blob([p.buf],{type:'image/jpeg'}));await m.decode();m.res=p.res;return m}
 let getting=false;const here=()=>AREA?{id:AREA.id,W,H,X0,Y0,LON0,la:AREA.la}:{id:'jones',W,H,X0,Y0,LON0,la:39.775};
@@ -890,7 +900,7 @@ function rating(){const now=Date.now(),b=$('clev'),info=$('cinfo');let lev='?',b
    rows.push(`${top.name||'CAIC zone'}, ${top.center||'Colorado Avalanche Information Center'}. Issued ${when(utc(top.start_date))}, expires ${when(end)}.`,'This is the highest rating in the zone. The full forecast shows which slope directions and elevations are worst. Even low danger does not mean safe.')}
   if(!top||lev==='?')rows.push('A missing rating does not mean low danger.');
   if(top&&/^https:\/\/avalanche\.state\.co\.us\//.test(top.link))link=top.link;rows.push(`Last checked ${when(feed.t)}.${feedErr?' Could not reach the server since then, so CAIC may have changed it.':''}`)}
- const n=document.createElement('b');n.textContent=lev;b.replaceChildren(n);b.style.background=bg;b.style.color=fg;$('ctxt').textContent=txt;info.replaceChildren(...rows.map(t=>{const p=document.createElement('p');p.textContent=t;return p}));
+ const n=document.createElement('b');n.textContent=lev;b.replaceChildren(n);b.style.background=bg;b.style.color=fg;$('tlev').textContent=lev;$('tlev').style.background=bg;$('tlev').style.color=fg;$('topb').setAttribute('aria-label','Show the top panel and icons. '+txt);$('ctxt').textContent=txt;info.replaceChildren(...rows.map(t=>{const p=document.createElement('p');p.textContent=t;return p}));
  if(!feed)info.append('A missing rating does not mean low danger.');const p=document.createElement('p'),a=document.createElement('a');a.href=link;a.target='_blank';a.rel='noopener';a.textContent='Open the full CAIC forecast';p.append(a);info.append(p)}
 async function askCaic(){if(asking||document.hidden||(feed&&!feedErr&&Date.now()-feed.t<9e5))return;asking=true;
  try{const j=await(await wait('https://api.avalanche.org/v2/public/products/map-layer/CAIC',{cache:'no-store'},20000)).json();if(!Array.isArray(j.features)||!j.features.length||!j.features.every(f=>f.geometry&&f.properties))throw 0;
@@ -956,7 +966,7 @@ $('aopen').onclick=()=>{$('areas').hidden=false;listAreas();sized();drawPick();$
  try{if(localStorage.getItem('base')==='sat'&&(photo=await loadPhoto())){sat=true;sizeTex()}}catch(e){photo=null;sat=false;sizeTex()}
  let calm=true;try{calm=!localStorage.getItem('sharpening');localStorage.removeItem('sharpening')}catch(e){}
  VEC=oldVec();try{const q=await loadLines();if(q)useLines(q)}catch(e){}
- startCaic();startWx();build();buildLines();nameSpots();paint();setTimeout(autoLines,3500);addEventListener('online',autoLines);listSharp().then(()=>{if(calm)pickSharp()});legend();if(!stuck)setTimeout(autoRelief,2500);addEventListener('online',autoRelief);$('load').remove();route();bootRoutes();setTimeout(()=>{try{localStorage.removeItem('opening')}catch(e){}},4000);if(stuck)say(`"${stuck}" did not finish opening`,'','Showing Jones Pass instead. Open it again from Areas. If this repeats, save a smaller area.','#a81d13');new ResizeObserver(()=>route()).observe($('prof').parentNode);window.__t={packRoute,unpackRoute,readGpx,makeGpx,get trk(){return trk},get routes(){return routes},get drawn(){return drawn},get tones(){return tones},get VEC(){return VEC},get NM(){return NM},smooth,lineName,get names(){return [...nmEls.keys()]},windAt:(x,y)=>windAt(x,y),windField:()=>windField(),windTo:t=>windTo(t),get wind(){return {on:windOn,T:wT,moving:wMoving,n:wMesh?wMesh.count:0,days:wDays.length}},get wx(){return wx},signs,wxPoint,skyAt:m=>skyAt(m),sunU,sunSpot:(x,y)=>sunSpot(x,y),sunPos,get sunDay(){return sunDay},setSun:m=>setSun(m),setDay:d=>{setDay(d);setSun(sunMin)},get sunBusy(){return sunBusy||sunNext},get relief(){return relief},get sharp(){return sharp},at0,sharpAt:(x,y)=>sharpAt(x,y),fineSlope,get sat(){return sat},get photo(){return photo},tc,get W(){return W},get H(){return H},get T(){return T},tiff,proj,sideAngle,poleAngle,upFrom,toXY,cam,ctl,read,pick,at,latlon,SL,ST,RU,Z}
+ startCaic();startWx();build();buildLines();nameSpots();paint();setTimeout(autoLines,3500);addEventListener('online',autoLines);listSharp().then(()=>{if(calm)pickSharp()});legend();if(!stuck)setTimeout(autoRelief,2500);addEventListener('online',autoRelief);$('load').remove();route();try{if(localStorage.getItem('tidy'))tidy(true,true)}catch(e){}bootRoutes();setTimeout(()=>{try{localStorage.removeItem('opening')}catch(e){}},4000);if(stuck)say(`"${stuck}" did not finish opening`,'','Showing Jones Pass instead. Open it again from Areas. If this repeats, save a smaller area.','#a81d13');new ResizeObserver(()=>route()).observe($('prof').parentNode);window.__t={packRoute,unpackRoute,readGpx,makeGpx,get trk(){return trk},get routes(){return routes},get drawn(){return drawn},get tones(){return tones},get VEC(){return VEC},get NM(){return NM},smooth,lineName,get names(){return [...nmEls.keys()]},windAt:(x,y)=>windAt(x,y),windField:()=>windField(),windTo:t=>windTo(t),get wind(){return {on:windOn,T:wT,moving:wMoving,n:wMesh?wMesh.count:0,days:wDays.length}},get wx(){return wx},signs,wxPoint,skyAt:m=>skyAt(m),sunU,sunSpot:(x,y)=>sunSpot(x,y),sunPos,get sunDay(){return sunDay},setSun:m=>setSun(m),setDay:d=>{setDay(d);setSun(sunMin)},get sunBusy(){return sunBusy||sunNext},get relief(){return relief},get sharp(){return sharp},at0,sharpAt:(x,y)=>sharpAt(x,y),fineSlope,get sat(){return sat},get photo(){return photo},tc,get W(){return W},get H(){return H},get T(){return T},tiff,proj,sideAngle,poleAngle,upFrom,toXY,cam,ctl,read,pick,at,latlon,SL,ST,RU,Z}
 }catch(e){$('load').firstChild.textContent='The map could not load';$('pct').textContent=e.message+'. Check your connection and reload. The map needs WebGL.'}})();
 }
 </script></body></html>
