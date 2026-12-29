@@ -1,6 +1,0 @@
-<!DOCTYPE html><meta charset="utf-8"><meta name="robots" content="noindex"><title>Ski run check</title><pre id="t">working</pre><script src="ski.js?2"></script><script>
-(async()=>{const t=document.getElementById('t'),get=(u,o,ms)=>{const c=new AbortController();setTimeout(()=>c.abort(),ms);return fetch(u,{...o,signal:c.signal}).then(r=>{if(!r.ok)throw Error('Server '+r.status);return r})};
-try{const L=await Ski.ask(get,(new URLSearchParams(location.search).get('g')||'-105.99,39.53,-105.88,39.62').split(',').map(Number));
-const K=39.57*Math.PI/180,sx=111320*Math.cos(K),sy=111000;function thin(p,tol){if(p.length<3)return p;const a=p[0],b=p[p.length-1],X=(b[0]-a[0])*sx,Y=(b[1]-a[1])*sy,l=Math.hypot(X,Y);let m=0,k=0;for(let i=1;i<p.length-1;i++){const x=(p[i][0]-a[0])*sx,y=(p[i][1]-a[1])*sy,d=l?Math.abs(X*y-Y*x)/l:Math.hypot(x,y);if(d>m){m=d;k=i}}return m>tol?thin(p.slice(0,k+1),tol).slice(0,-1).concat(thin(p.slice(k),tol)):[a,b]}
-const c={};L.forEach(l=>{c[l.t]=(c[l.t]||0)+1;l.p=thin(l.p,5)});const s=Ski.pack(L);t.textContent='OK '+JSON.stringify(c)+' noname '+L.filter(l=>!l.n).length+' size '+s.length+'\n'+s;document.title='done'}catch(e){t.textContent='FAILED '+e.message;document.title='failed'}})();
-</script>
