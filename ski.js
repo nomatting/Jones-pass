@@ -8,8 +8,8 @@ const LIFT=/^(cable_car|gondola|mixed_lift|chair_lift|drag_lift|t-bar|j-bar|plat
 let last=0;
 async function ask(get,geo){if(Date.now()-last<60000)throw Error('Wait a minute before asking again');last=Date.now();
  const b=[geo[1],geo[0],geo[3],geo[2]].map(v=>v.toFixed(4)).join(),q=`[out:json][timeout:60];(way["piste:type"~"downhill|connection"](${b});way["aerialway"](${b}););out tags geom;`;
- let j;try{const r=await get(URL0,{method:'POST',body:new URLSearchParams({data:q})},75000);j=await r.json()}catch(e){throw Error(e.name==='TypeError'?'No answer from the ski map server':'The ski map server is busy')}
- if(!Array.isArray(j.elements)||j.remark&&/error/i.test(j.remark))throw Error('The ski map server is busy');return read(j.elements)}
+ let j;try{const r=await get(URL0,{method:'POST',body:new URLSearchParams({data:q})},75000);j=await r.json()}catch(e){const c=+(/\d{3}/.exec(e.message)||[0])[0];throw Error(c===429||c===503||c===504?'The ski map server is busy':c?`The ski map server refused the request (error ${c})`:e.name==='AbortError'?'The ski map server took too long':e.name==='SyntaxError'?'The ski map server sent something unreadable':'No answer from the ski map server')}
+ if(!Array.isArray(j.elements)||j.remark&&/error/i.test(j.remark))throw Error('The ski map server could not finish the request');return read(j.elements)}
 // t: g, b, k, x run levels, n run with no level, l lift. n: name. p: [lon, lat] points, top to bottom for runs
 function read(E){const o=[];for(const e of E){const t=e.tags||{},p=(e.geometry||[]).filter(Boolean).map(g=>[g.lon,g.lat]);if(p.length<2)continue;const name=String(t['piste:name']||t.name||t['piste:ref']||t.ref||'').trim().slice(0,40);
  if(t.aerialway){if(LIFT.test(t.aerialway))o.push({t:'l',n:name,p});continue}
