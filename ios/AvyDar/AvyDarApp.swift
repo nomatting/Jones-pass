@@ -69,6 +69,7 @@ final class MapController: UIViewController, WKNavigationDelegate, WKUIDelegate,
             guard let id = b["id"] as? String, id == t.id, let from = b["from"] as? Int, from >= 0, from < t.points.count else { return replyHandler([], nil) }
             return replyHandler(Array(t.points[from..<min(t.points.count, from + 2000)]), nil)
         case "share": share(b)
+        case "log": NSLog("AVYLOG %@", String((b["t"] as? String ?? "").prefix(300)))
         case "reload":
             files.useNewest()
             web.load(URLRequest(url: WebFiles.home))
@@ -117,5 +118,11 @@ final class MapController: UIViewController, WKNavigationDelegate, WKUIDelegate,
     }
 
     /// iPhone can drop the map to save memory while another app is open. Tracking is separate and carries on.
-    func webViewWebContentProcessDidTerminate(_ w: WKWebView) { w.load(URLRequest(url: WebFiles.home)) }
+    func webViewWebContentProcessDidTerminate(_ w: WKWebView) {
+        NSLog("AVYLOG the map was dropped, opening it again")
+        w.load(URLRequest(url: WebFiles.home))
+    }
+
+    func webView(_ w: WKWebView, didFinish n: WKNavigation!) { NSLog("AVYLOG loaded") }
+    func webView(_ w: WKWebView, didFailProvisionalNavigation n: WKNavigation!, withError e: Error) { NSLog("AVYLOG load failed %@", e.localizedDescription) }
 }

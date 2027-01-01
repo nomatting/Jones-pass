@@ -30,7 +30,9 @@ final class BackgroundTest: XCTestCase {
         let app = XCUIApplication()
         app.launch()
         let open = app.webViews.buttons["Ski day tracker"]
-        XCTAssertTrue(open.waitForExistence(timeout: 180), app.debugDescription)
+        let opened = open.waitForExistence(timeout: 180)
+        if !opened { for l in app.debugDescription.split(separator: "\n").prefix(150) { print("AVY", l) } }
+        XCTAssertTrue(opened)
         snap("1 opened")
         open.tap()
         let start = app.webViews.buttons["Start ski day"]
