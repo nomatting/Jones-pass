@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleDisplayName</key><string>AvyDar</string>
+<key>UIBackgroundModes</key><array><string>location</string></array>
+<key>NSLocationWhenInUseUsageDescription</key><string>Shows where you are on the map. During a ski day or trip it keeps recording with the phone locked or another app open, until you finish.</string>
+<key>NSLocationTemporaryUsageDescriptionDictionary</key><dict><key>Track</key><string>Runs can only be counted with your exact location.</string></dict>
+<key>NSCameraUsageDescription</key><string>The slope meter shows the slope behind its angle lines. Nothing is recorded or sent.</string>
+<key>NSMotionUsageDescription</key><string>Used for the direction arrow and the slope meter.</string>
+<key>UILaunchScreen</key><dict/>
+<key>UISupportedInterfaceOrientations</key><array><string>UIInterfaceOrientationPortrait</string><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>
+<key>ITSAppUsesNonExemptEncryption</key><false/>
+</dict></plist>

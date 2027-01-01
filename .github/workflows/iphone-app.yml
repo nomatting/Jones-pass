@@ -1,0 +1,29 @@
+name: iPhone app test
+on:
+  workflow_dispatch:
+  push:
+    paths: ['ios/**', '.github/workflows/iphone-app.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build for iPhone
+        run: |
+          xcodebuild -version
+          xcodebuild -project ios/AvyDar.xcodeproj -scheme AvyDar -configuration Release -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build 2>&1 | grep -E "error:|warning:|BUILD" 
+      - name: Background tracking in the simulator
+        run: |
+          ID=$(xcrun simctl list devices available | grep -E "iPhone 1[5-7]" | head -1 | grep -oE "[0-9A-F-]{36}")
+          xcrun simctl boot "$ID" || true
+          set -o pipefail
+          xcodebuild -project ios/AvyDar.xcodeproj -scheme AvyDar -destination "id=$ID" -resultBundlePath out.xcresult test 2>&1 | grep -E "error|AVY|Test Case|TEST|passed|failed"
+      - name: Pictures
+        if: always()
+        run: xcrun xcresulttool export attachments --path out.xcresult --output-path shots || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: shots, path: shots}
