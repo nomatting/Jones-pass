@@ -18,6 +18,7 @@ button:disabled{opacity:.45;cursor:default}
 :focus-visible{outline:3px solid var(--lk);outline-offset:2px}
 a{color:var(--lk)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#ascr{display:block;margin:0 0 10px;padding:12px 14px;border-radius:10px;background:#1767bd;color:#fff;font-weight:600;text-decoration:none;text-align:center}
 #app{position:relative;height:100vh;height:100dvh;--top:150px;--bot:200px}
 /* the map fills the screen; everything else floats over it in see-through bubbles */
 #app>header,#app>footer{position:absolute;z-index:5;left:calc(8px + env(safe-area-inset-left));right:calc(8px + env(safe-area-inset-right));background:var(--glass);border:1px solid #ffffff26;border-radius:18px;box-shadow:0 2px 14px #0006;--mute:#c3ced8}
@@ -209,7 +210,7 @@ footer{grid-template-columns:minmax(0,1fr);padding:8px 12px;max-height:44vh}#leg
 </div></div>
 <div id="pfoot"><div><b id="pf1"></b><small id="pf2"></small></div><button id="go" class="go"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M6 3.500v17l15-8.500z"/></svg><span>Start trip</span></button></div></section></div>
 <div id="areas" role="dialog" aria-modal="true" aria-label="Areas" hidden>
-<div id="atop"><header><h2>Saved areas</h2><button id="aclose">Close</button></header><ul id="alist"></ul></div>
+<div id="atop"><header><h2>Saved areas</h2><button id="aclose">Close</button></header><a id="ascr" href="scroll/">Find areas on the new scroll map (test)</a><ul id="alist"></ul></div>
 <div id="pick"><div id="tiles"></div><div id="frame"></div><div id="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">&minus;</button></div><div id="attr">Map: USGS</div></div>
 <div id="abot"><select id="aspot" aria-label="Jump to a place"></select><input id="anew" maxlength="40" placeholder="Name this area" aria-label="Name this area">
 <label for="aw"><span id="awt"></span><input type="range" id="aw" min="3" max="20" step="0.5" value="7"></label><label for="ah"><span id="aht"></span><input type="range" id="ah" min="3" max="20" step="0.5" value="5.5"></label>
@@ -239,7 +240,7 @@ footer{grid-template-columns:minmax(0,1fr);padding:8px 12px;max-height:44vh}#leg
 <p><b>Weather and snow.</b> The forecast is from the National Weather Service, for one point on high ground near the middle of the map. Measured snow is from USDA SNOTEL stations within 25 miles. The weather signs use simple cutoffs: 6 inches of measured depth gain in 24 hours or 12 in 72, 0.6 inches of added water in 24 hours, 6 inches of forecast snow in 24 hours or 10 in 48, 15 mph wind, temperatures above freezing, a 15°F jump in daytime highs, or a strong temperature difference through thin snow. They cannot see weak layers and never replace the CAIC forecast. The last download is kept for offline use.</p>
 <p><b>Slope meter.</b> Uses the phone's tilt sensor, not the map, and works offline. Expect an error of a couple of degrees, more if you are not looking straight across the slope. From directly above or below you only get a rough average, which can hide steeper sections. Take readings from a spot that is not on or below the slope. The camera picture is not recorded or sent anywhere.</p>
 <p><b>In the field.</b> Treat this as a backup to a dedicated navigation app and a paper map. It does not know today's danger. Carry a beacon, shovel and probe with partners who know how to use them.</p>
-<p>Version <span id="ver">5bdd851aa0</span></p></div></div>
+<p>Version <span id="ver">3b510517f2</span></p></div></div>
 <div id="wx" class="wx" role="dialog" aria-modal="true" aria-label="Weather and recent snow" hidden><header><h2 id="wxh" class="wxh"></h2><button id="wxr">Refresh</button><button id="wxc">Close</button></header><div id="wxd" class="wxd"></div></div>
 <div id="meter" role="dialog" aria-modal="true" aria-label="Slope meter" hidden>
 <div id="sight"><video id="cam" playsinline muted autoplay></video><div class="ln" id="hz"></div><div class="ln" id="ln"></div><div id="tip"></div></div>
@@ -817,7 +818,7 @@ let resume=null;function bootRoutes(){try{const c=JSON.parse(localStorage.getIte
  try{const k=JSON.parse(localStorage.getItem('trk'));if(k){const w=routes.find(x=>x.id===k.id);if(w&&Date.now()-k.t<432e5){let t=null;try{t=JSON.parse(localStorage.getItem('trip'));if(!t||!Number.isFinite(t.t0)||!t.pr)t=null}catch(e){}resume={r:w,l:k.leg,t};$('fsec').hidden=false;$('fsec').className='dim';$('fh').textContent='Route alerts stopped';$('ft').textContent=`AvyDar closed or reloaded while following "${w.n}". It is not watching your position now.`;$('fn').textContent='';$('fs').textContent='Start again';$('fq').hidden=true;$('fx').textContent='Close'}else localStorage.removeItem('trk')}}catch(e){}}
 addEventListener('hashchange',()=>{if(/[#&]r=/.test(location.hash)&&ctl)bootRoutes()});
 // ---- Offline copy
-(async()=>{const o=$('off');if(!('serviceWorker'in navigator)){o.textContent='No offline support here';return}
+(async()=>{const o=$('off');if(parent!==window)return;if(!('serviceWorker'in navigator)){o.textContent='No offline support here';return}
  try{const had=!!navigator.serviceWorker.controller;let upd=false;let used=false;addEventListener('pointerdown',()=>used=true,{once:true,capture:true});o.onclick=()=>location.reload();
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had)return;if(!used&&performance.now()<20000)return location.reload();upd=true;o.className='';o.disabled=false;o.textContent='Update now'});const reg=await navigator.serviceWorker.register('sw.js',{updateViaCache:'none'});
   const look=()=>{if(!document.hidden&&navigator.onLine)reg.update().catch(()=>{})};document.addEventListener('visibilitychange',look);addEventListener('online',look);setInterval(look,6e5);await navigator.serviceWorker.ready;
@@ -1319,7 +1320,11 @@ $('zin').onclick=()=>zoomTo(zm+1);$('zout').onclick=()=>zoomTo(zm-1);$('asave').
 $('ahere').onclick=()=>{say2('Finding your location.');navigator.geolocation?navigator.geolocation.getCurrentPosition(p=>{ctr=[p.coords.latitude,p.coords.longitude];fit(11);say2('Centered on your location.')},()=>say2('Could not get your location.',1),{enableHighAccuracy:true,timeout:30000}):say2('No location access here.',1)};
 $('aopen').onclick=()=>{$('areas').hidden=false;listAreas();sized();drawPick();$('aclose').focus()};const closeA=()=>{$('areas').hidden=true;$('aopen').focus()};$('aclose').onclick=closeA;$('areas').addEventListener('keydown',e=>{if(e.key==='Escape')closeA()});new ResizeObserver(()=>{if(!$('areas').hidden)drawPick()}).observe($('pick'));
 
-(async()=>{legend();try{
+// the scroll map opens this page out of sight to save an area: nothing is drawn, and progress goes back to it
+const quiet=()=>{try{const m=/^#save=(.+)$/.exec(location.hash);return m&&parent!==window&&parent.location.origin===location.origin?JSON.parse(decodeURIComponent(m[1])):null}catch(e){return null}};
+async function quietSave(q){const tell=m=>parent.postMessage({av:1,...m},location.origin);try{setup();await loadMeta();const old=new Set(metas.map(m=>m.id)),num=(v,a,b)=>Math.min(b,Math.max(a,+v||a));ctr=[+q.la,+q.lo];$('aw').value=num(q.w,3,20);$('ah').value=num(q.h,3,20);$('anew').value=String(q.n||'').slice(0,40);
+ const see=new MutationObserver(()=>tell({t:$('amsg').textContent}));see.observe($('amsg'),{childList:true,characterData:true,subtree:true});tell({t:'Starting'});await saveArea();see.disconnect();const m=metas.find(m=>!old.has(m.id));tell({end:1,id:m?m.id:null,t:$('amsg').textContent})}catch(e){tell({end:1,id:null,t:'Not saved. '+e.message+'.'})}}
+(async()=>{const qs=quiet();if(qs)return quietSave(qs);legend();try{
  if(!window.THREE||!THREE.OrbitControls)throw Error('The 3D library did not load');
  await loadMeta();let want=null,stuck='';try{want=localStorage.getItem('area');if(want&&want!=='jones'){if(localStorage.getItem('opening')===want){stuck=(metas.find(m=>m.id===want)||{}).name||'The last area';want=null;localStorage.removeItem('opening');localStorage.setItem('area','jones')}else localStorage.setItem('opening',want)}}catch(e){}
  if(want&&want!=='jones'){const a=await dbDo('data','readonly',s=>s.get(want)).catch(()=>null);if(a)useArea(a)}
