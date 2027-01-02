@@ -31,7 +31,7 @@
 <button id="nor" aria-label="Point north up"><svg viewBox="0 0 24 24" id="ndl"><path d="M12 2.500l4.500 9.500h-9z" fill="#ff6a5a" stroke="#ff6a5a"/><path d="M12 21.500l4.500-9.500h-9z" fill="#fff" stroke="#fff"/></svg></button>
 <button id="loc" aria-label="Show my location" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.500"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M12 2v3.500M12 18.500V22M2 12h3.500M18.500 12H22"/></svg></button></div>
 <div id="menu" class="g" hidden><button data-b="sat">Satellite</button><button data-b="topo">Topo</button><hr><button data-l="slope">Slope colors</button><button data-l="contour">Contour lines</button><button data-l="names">Names and trails</button></div>
-<div id="leg" class="g"><button id="lm" aria-label="Hide the legend">−</button><b id="lt">Slope angle</b><div id="lb"><div id="lc"></div><p>No color does not mean safe. Check the CAIC forecast.</p></div></div>
+<div id="leg" class="g"><button id="lm" aria-label="Hide the legend">−</button><b id="lt">Slope angle</b><div id="lb"><div id="lc"></div><p>No color does not mean safe. Ground far away is not colored. Check the CAIC forecast.</p></div></div>
 <div id="msg" class="g" role="status" hidden></div>
 <script src="maplibre-gl.js"></script><script src="contour.js"></script>
 <script>
@@ -46,7 +46,7 @@ const work=()=>{const D='https://tiles.mapterhorn.com/',C=new Map(),wait=new Map
  const dem=(z,x,y)=>{const k=z+'/'+x+'/'+y;if(C.has(k)){const v=C.get(k);C.delete(k);C.set(k,v);return v}
   const p=(async()=>{const r=await fetch(D+k+'.webp');if(!r.ok)throw Error(r.status);const b=await createImageBitmap(await r.blob(),{colorSpaceConversion:'none',premultiplyAlpha:'none'}),S=b.width,g=new OffscreenCanvas(S,S).getContext('2d',{willReadFrequently:true});g.drawImage(b,0,0);b.close();
    const d=g.getImageData(0,0,S,S).data,e=new Float32Array(S*S);for(let i=0,j=0;i<e.length;i++,j+=4)e[i]=d[j]*256+d[j+1]+d[j+2]/256-32768;return{e,S}})();
-  C.set(k,p);p.catch(()=>C.delete(k));if(C.size>24)C.delete(C.keys().next().value);return p};
+  C.set(k,p);p.catch(()=>C.delete(k));if(C.size>36)C.delete(C.keys().next().value);return p};
  const lat=(y,z)=>Math.atan(Math.sinh(Math.PI*(1-2*y/2**z))),px=(z,y,S)=>40075016.686/2**z/S*Math.cos(lat(y,z));
  // past the edge of a tile the last step is carried on, so edges are not flattened
  const at=({e,S},i,j)=>{if(i<0)return 2*at({e,S},0,j)-at({e,S},1,j);if(i>=S)return 2*at({e,S},S-1,j)-at({e,S},S-2,j);if(j<0)return 2*e[i]-e[S+i];if(j>=S)return 2*e[(S-1)*S+i]-e[(S-2)*S+i];return e[j*S+i]};
@@ -55,7 +55,11 @@ const work=()=>{const D='https://tiles.mapterhorn.com/',C=new Map(),wait=new Map
  const COL=[[45,0x28,0x33,0x8f],[40,0x8e,0x2a,0xa0],[35,0xd9,0x2d,0x20],[30,0xf5,0x9a,0x23],[25,0xf5,0xe0,0x4b]].map(([a,...c])=>[Math.tan(a*Math.PI/180),...c]);
  onmessage=async({data:{id,z,x,y,lo,la}})=>{try{
   if(lo!==undefined){z=13;const n=2**z,X=(lo+180)/360*n,r=la*Math.PI/180,Y=(1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*n;x=Math.floor(X);y=Math.floor(Y);const t=await dem(z,x,y),i=Math.min(t.S-1,Math.floor((X-x)*t.S)),j=Math.min(t.S-1,Math.floor((Y-y)*t.S));return postMessage({id,ft:t.e[j*t.S+i]*3.28084,deg:Math.atan(tan8(t,i,j)/px(z,Y,t.S))*180/Math.PI})}
-  const t=await dem(z,x,y),S=t.S,o=new ImageData(S,S),d=o.data;for(let j=0;j<S;j++){const m=px(z,y+(j+.5)/S,S);for(let i=0;i<S;i++){const s=tan8(t,i,j)/m;for(const c of COL)if(s>=c[0]){const k=(j*S+i)*4;d[k]=c[1];d[k+1]=c[2];d[k+2]=c[3];d[k+3]=255;break}}}
+  const S=512,V=new Float32Array(S*S);
+  // ground farther away comes in larger tiles. Those are worked out from the four sharper tiles inside, keeping the steepest, so nothing steep drops out
+  if(z>=12){const t=await dem(z,x,y);for(let j=0;j<S;j++){const m=px(z,y+(j+.5)/S,S);for(let i=0;i<S;i++)V[j*S+i]=tan8(t,i,j)/m}}
+  else await Promise.all([0,1,2,3].map(async q=>{const a=q&1,b=q>>1,Y=y*2+b,t=await dem(z+1,x*2+a,Y);for(let j=0;j<S;j++){const m=px(z+1,Y+(j+.5)/S,S),R=((j>>1)+b*S/2)*S+a*S/2;for(let i=0;i<S;i++){const s=tan8(t,i,j)/m,k=R+(i>>1);if(s>V[k])V[k]=s}}}));
+  const o=new ImageData(S,S),d=o.data;for(let n=0;n<V.length;n++)for(const c of COL)if(V[n]>=c[0]){const k=n*4;d[k]=c[1];d[k+1]=c[2];d[k+2]=c[3];d[k+3]=255;break}
   const b=await createImageBitmap(o);postMessage({id,b},[b])}catch(e){postMessage({id,err:String(e&&e.message||e)})}}};
 const W=new Worker(URL.createObjectURL(new Blob([`(${work})()`],{type:'text/javascript'}))),Q=new Map();let qn=0;
 W.onmessage=({data})=>{const q=Q.get(data.id);Q.delete(data.id);if(q)data.err?q[1](Error(data.err)):q[0](data)};
@@ -69,7 +73,7 @@ const usgs=n=>({type:'raster',tiles:[`https://basemap.nationalmap.gov/arcgis/res
 const halo={'text-color':'#fff','text-halo-color':'#000c','text-halo-width':1.4},nm=['coalesce',['get','name:en'],['get','name']],F=['Noto Sans Bold'],vis=v=>({visibility:v?'visible':'none'});
 const map=window.map=new maplibregl.Map({container:'map',...view,maxPitch:78,minZoom:3,maxZoom:17.5,pixelRatio:Math.min(devicePixelRatio,2),attributionControl:false,fadeDuration:150,style:{version:8,glyphs:'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
  sources:{sat:usgs('USGSImageryOnly'),topo:usgs('USGSTopo'),dem:{type:'raster-dem',tiles:[DEM],tileSize:512,maxzoom:13,encoding:'terrarium',attribution:'<a href="https://mapterhorn.com/attribution" target="_blank">© Mapterhorn</a>'},
-  slope:{type:'raster',tiles:['slope://{z}/{x}/{y}'],tileSize:512,minzoom:12,maxzoom:13},
+  slope:{type:'raster',tiles:['slope://{z}/{x}/{y}'],tileSize:512,minzoom:10,maxzoom:13},
   cont:{type:'vector',tiles:[cs.contourProtocolUrl({multiplier:3.28084,thresholds:{11:[500,1000],12:[200,1000],13:[100,500],14:[50,250]},contourLayer:'c',elevationKey:'ele',levelKey:'lv',overzoom:1})],minzoom:11,maxzoom:15},
   osm:{type:'vector',url:'https://tiles.openfreemap.org/planet'}},
  terrain:{source:'dem',exaggeration:1},sky:{'sky-color':'#5f9fd6','horizon-color':'#cfe3f2','fog-color':'#cfe3f2','sky-horizon-blend':.6,'horizon-fog-blend':.2,'fog-ground-blend':1},
