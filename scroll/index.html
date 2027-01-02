@@ -43,7 +43,7 @@
 <button id="d3" aria-label="3D view" aria-pressed="true">3D</button>
 <button id="nor" aria-label="Point north up"><svg viewBox="0 0 24 24" id="ndl"><path d="M12 2.500l4.500 9.500h-9z" fill="#ff6a5a" stroke="#ff6a5a"/><path d="M12 21.500l4.500-9.500h-9z" fill="#fff" stroke="#fff"/></svg></button>
 <button id="loc" aria-label="Show my location" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.500"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M12 2v3.500M12 18.500V22M2 12h3.500M18.500 12H22"/></svg></button></div>
-<div id="menu" class="g" hidden><button data-b="sat">Satellite</button><button data-b="topo">Topo</button><hr><button data-l="slope">Slope colors</button><button data-l="contour">Contour lines</button><button data-l="names">Names and trails</button></div>
+<div id="menu" class="g" hidden><button data-b="sat">Satellite</button><button data-b="topo">Topo</button><hr><button data-l="slope">Slope colors</button><button data-l="contour">Contour lines</button><button data-l="names">Names and trails</button><button data-l="ski">Ski runs</button></div>
 <div id="leg" class="g"><button id="lm" aria-label="Hide the legend">−</button><b id="lt">Slope angle</b><div id="lb"><div id="lc"></div><p>No color does not mean safe. Ground far away is not colored. Check the CAIC forecast.</p></div></div>
 <section id="sheet" hidden><div id="sh"><h2 id="st"></h2><small id="sc"></small></div><div id="sl"></div></section>
 <nav id="bar"><div id="pill" class="glass" role="tablist"><button role="tab" data-t="map" aria-selected="true"><svg class="ico" viewBox="0 0 24 24"><use href="#i-map"/></svg>Map</button><button role="tab" data-t="saved" aria-selected="false"><svg class="ico" viewBox="0 0 24 24"><use href="#i-bm"/></svg>Saved<i id="dot" hidden></i></button><button role="tab" data-t="routes" aria-selected="false"><svg class="ico" viewBox="0 0 24 24"><use href="#i-rt"/></svg>Routes</button></div><button id="add" aria-label="Save an area for offline"><svg class="ico" viewBox="0 0 24 24"><use href="#i-dl"/></svg></button></nav>
@@ -85,7 +85,7 @@ maplibregl.addProtocol('slope',async p=>{const[z,x,y]=p.url.slice(8).split('/').
 const cs=new mlcontour.DemSource({url:DEM,encoding:'terrarium',maxzoom:12,worker:true,cacheSize:40,timeoutMs:20000});cs.setupMaplibre(maplibregl);
 
 // ---- Map
-const on=Object.assign({base:'sat',slope:true,contour:true,names:true},JSON.parse(ls('scr-on')||'{}'));let view={center:[-105.889,39.772],zoom:12.2,pitch:62,bearing:-25};try{view=JSON.parse(ls('scr-view'))||view}catch(e){}
+const on=Object.assign({base:'sat',slope:true,contour:true,names:true,ski:true},JSON.parse(ls('scr-on')||'{}'));let view={center:[-105.889,39.772],zoom:12.2,pitch:62,bearing:-25};try{view=JSON.parse(ls('scr-view'))||view}catch(e){}
 const usgs=n=>({type:'raster',tiles:[`https://basemap.nationalmap.gov/arcgis/rest/services/${n}/MapServer/tile/{z}/{y}/{x}`],tileSize:256,maxzoom:16,attribution:'USGS'}),feet=['concat',['to-string',['get','ele']],' ft'];
 const halo={'text-color':'#fff','text-halo-color':'#000c','text-halo-width':1.4},nm=['coalesce',['get','name:en'],['get','name']],F=['Noto Sans Bold'],vis=v=>({visibility:v?'visible':'none'});
 const map=window.map=new maplibregl.Map({container:'map',...view,maxPitch:78,minZoom:3,maxZoom:17.5,pixelRatio:Math.min(devicePixelRatio,2),attributionControl:false,fadeDuration:150,style:{version:8,glyphs:'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
@@ -110,9 +110,9 @@ const pin=()=>{if(map.hasImage('pin'))return;const c=document.createElement('can
 // ---- Buttons
 const say=(t,ms)=>{$('msg').hidden=!t;$('msg').textContent=t||'';clearTimeout(say.t);if(ms)say.t=setTimeout(()=>say(''),ms)};
 const zoomed=()=>{const far=on.slope&&map.getZoom()<SMIN;$('leg').hidden=!on.slope;$('lc').hidden=far;$('lt').textContent=far?'Zoom in for slope colors':'Slope angle'};
-const tabs={};const G={slope:['slope'],contour:['contour','ctext'],names:['road','trail','rname','place','peak']};
+const tabs={};const G={slope:['slope'],contour:['contour','ctext'],names:['road','trail','rname','place','peak'],ski:['skc','skr','skl','skn']};
 const paint=()=>{for(const b of document.querySelectorAll('#menu button'))b.setAttribute('aria-pressed',String(b.dataset.b?on.base===b.dataset.b:on[b.dataset.l]));zoomed()};
-$('menu').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.b)on.base=b.dataset.b;else on[b.dataset.l]=!on[b.dataset.l];const v=(l,x)=>map.setLayoutProperty(l,'visibility',x?'visible':'none');v('sat',on.base==='sat');v('topo',on.base==='topo');for(const k in G)for(const l of G[k])v(l,on[k]);ls('scr-on',JSON.stringify(on));paint()};
+$('menu').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.b)on.base=b.dataset.b;else on[b.dataset.l]=!on[b.dataset.l];const v=(l,x)=>map.setLayoutProperty(l,'visibility',x?'visible':'none');v('sat',on.base==='sat');v('topo',on.base==='topo');for(const k in G)for(const l of G[k])if(map.getLayer(l))v(l,on[k]);if(b.dataset.l==='ski')skiLook();ls('scr-on',JSON.stringify(on));paint()};
 const menu=o=>{$('menu').hidden=!o;$('lay').setAttribute('aria-expanded',String(o))};$('lay').onclick=()=>menu($('menu').hidden);map.on('movestart',()=>menu(false));
 $('d3').onclick=()=>map.easeTo({pitch:map.getPitch()>10?0:62,duration:700});$('nor').onclick=()=>map.easeTo({bearing:0,duration:500});
 const turn=()=>{$('ndl').style.transform=`rotate(${-map.getBearing()}deg)`;$('d3').setAttribute('aria-pressed',String(map.getPitch()>10))};map.on('rotate',turn);map.on('pitch',turn);turn();
@@ -123,4 +123,4 @@ $('lm').onclick=()=>{const m=$('leg').classList.toggle('min');$('lm').textConten
 let mk=null;map.on('click',async e=>{if(!$('sr').hidden){closeS();return}if(framing)return;if(!$('menu').hidden)return menu(false);if(tab!=='map')return hit(e);if(mk){mk.remove();mk=null}const{lng:lo,lat:la}=e.lngLat,el=document.createElement('div');el.className='pt';el.textContent='…';el.onclick=x=>{x.stopPropagation();m.remove();if(mk===m)mk=null};const m=mk=new maplibregl.Marker({element:el,anchor:'bottom',offset:[0,-4]}).setLngLat([lo,la]).addTo(map);
  try{const r=await ask({lo,la});el.textContent=`${Math.round(r.ft).toLocaleString('en-US')} ft, ${Math.round(r.deg)}°`;const s=document.createElement('small');s.textContent='height and slope here';el.append(s)}catch(x){el.textContent='No data here yet'}});
 const net=()=>say(navigator.onLine?'':'No signal. Open your saved areas in AvyDar.');addEventListener('online',net);addEventListener('offline',net);net();paint();
-</script><script src="areas.js"></script></body></html>
+</script><script src="../ski.js"></script><script src="areas.js"></script></body></html>

@@ -6,7 +6,7 @@ const URL0='https://overpass.private.coffee/api/interpreter',AB='ABCDEFGHIJKLMNO
 const LEVEL={novice:'g',easy:'g',intermediate:'b',advanced:'k',expert:'x',extreme:'x',freeride:'x'};
 const LIFT=/^(cable_car|gondola|mixed_lift|chair_lift|drag_lift|t-bar|j-bar|platter|rope_tow|magic_carpet)$/;
 let last=0;
-async function ask(get,geo){if(Date.now()-last<60000)throw Error('Wait a minute before asking again');last=Date.now();
+async function ask(get,geo,gap=60000){if(Date.now()-last<gap)throw Error('Wait a minute before asking again');last=Date.now();
  const b=[geo[1],geo[0],geo[3],geo[2]].map(v=>v.toFixed(4)).join(),q=`[out:json][timeout:60];(way["piste:type"~"downhill|connection"](${b});way["aerialway"](${b}););out tags geom;`;
  let j;try{const r=await get(URL0,{method:'POST',body:new URLSearchParams({data:q})},75000);j=await r.json()}catch(e){const c=+(/\d{3}/.exec(e.message)||[0])[0];throw Error(c===429||c===503||c===504?'The ski map server is busy':c?`The ski map server refused the request (error ${c})`:e.name==='AbortError'?'The ski map server took too long':e.name==='SyntaxError'?'The ski map server sent something unreadable':'No answer from the ski map server')}
  if(!Array.isArray(j.elements)||j.remark&&/error/i.test(j.remark))throw Error('The ski map server could not finish the request');return read(j.elements)}
