@@ -38,10 +38,10 @@ async function go(t){if(t===tab&&t!=='map'){hot='';delOn=false;sheet();return}if
 for(const b of document.querySelectorAll('#pill button'))b.onclick=()=>b.dataset.t==='routes'?leave(ls('area')||'jones','routes'):go(b.dataset.t);map.on('dragstart',()=>moved=true);
 const other=()=>inst?[]:[E('p','','This browser keeps its own list. To see what you saved in AvyDar on your Home Screen, open AvyDar there, then tap Map.')];
 function sheet(){shapes();if(tab==='map')return;const L=$('sl'),y=L.scrollTop;savedUi(L);L.scrollTop=y}
-function savedUi(L){$('st').textContent='Saved';$('sc').textContent=metas.length+1===1?'1 area':metas.length+1+' areas';const out=[];
+function savedUi(L){$('st').textContent='Spots';$('sc').textContent=metas.length?metas.length+1+' spots':'1 spot';const out=[];
  if(saving){const r=E('div','row',E('span','',E('b','',saving.n),E('small','',saving.t)));if(!saving.bad){const i=E('i','');i.style.width=saving.p+'%';r.append(E('div','pr',i))}out.push(r);if(saving.bad)out.push(E('div','two',btn('Try again','btn q',()=>{const q=saving.q;saving=null;save(q)}),btn('Remove','btn d',()=>{saving=null;dotUi();sheet()})))}
  for(const m of all()){const o=E(delOn?'div':'button','row'+(hot===m.id?' hot':''),E('span','',E('b','',m.name),E('small','',size(m)+(delOn?'':', works offline. Tap to open.'))));if(!delOn){o.onclick=()=>leave(m.id);o.append(ico('ok','ok'))}else if(m.id!=='jones')o.append(ask2(()=>drop(m)));out.push(o)}
- if(metas.length)out.push(btn(delOn?'Done':'Delete areas','btn '+(delOn?'q':'d'),()=>{delOn=!delOn;sheet()}));else out.push(...other());L.replaceChildren(...out)}
+ if(metas.length)out.push(btn(delOn?'Done':'Delete spots','btn '+(delOn?'q':'d'),()=>{delOn=!delOn;sheet()}));else out.push(...other());L.replaceChildren(...out)}
 const ask2=f=>{const b=btn('Delete','del',()=>{if(b.dataset.s)return f();b.dataset.s=1;b.textContent='Tap again';setTimeout(()=>{delete b.dataset.s;b.textContent='Delete'},4000)});return b};
 async function drop(m){try{await dbDo('meta','readwrite',s=>s.delete(m.id));await dbDo('data','readwrite',s=>{for(const k of['','-photo','-winter','-ski','-relief','-lines','-thumb'])s.delete(m.id+k);return s.delete(IDBKeyRange.bound(m.id+'-d-',m.id+'-d-\uffff'))});try{localStorage.removeItem('line-'+m.id);localStorage.removeItem('wx-'+m.id);localStorage.removeItem('cur-line-'+m.id)}catch(e){}if(ls('area')===m.id)ls('area','jones')}catch(e){say('That area could not be deleted.',4000)}await load();if(!metas.length)delOn=false;sheet()}
 
